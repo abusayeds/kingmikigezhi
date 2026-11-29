@@ -116,51 +116,39 @@ class EventController extends GetxController {
     }
   }
 
-  /// Relationship currently shown on the calendar ('Self' by default).
-  final RxString calendarRelationShip = 'Self'.obs;
+  /// Family member whose events the calendar currently shows.
+  /// Empty string means "Self" (the logged-in user).
+  final RxString calendarMemberId = ''.obs;
   final RxBool isLoadingCalendar = false.obs;
 
   /// Events for the calendar.
   ///
-  /// With [relationShip] the calendar shows the events of that family member
-  /// (API enum value, e.g. `Self`, `Spous`, `ChildStephanie`). Without one it
-  /// falls back to the combined today + upcoming + history feeds.
-  Future<void> fetchCalendarEvents({String? relationShip}) async {
-    final relation = (relationShip ?? calendarRelationShip.value).trim();
-    calendarRelationShip.value = relation.isEmpty ? 'Self' : relation;
+  /// With [userId] the calendar shows that specific family member's events.
+  /// This is keyed on the person (not their relationship), so it stays correct
+  /// when the viewer belongs to several families and a relationship such as
+  /// "Spouse" maps to more than one person. An empty [userId] means "Self" and
+  /// loads the logged-in user's own events.
+  Future<void> fetchCalendarEvents({String? userId}) async {
+    final memberId = (userId ?? calendarMemberId.value).trim();
+    calendarMemberId.value = memberId;
 
     isLoadingCalendar.value = calendarEvents.isEmpty;
     try {
       final List<EventModel> allEvents = [];
 
-      if (relation.isNotEmpty) {
-        final response = await apiService.get(
-          '${ApiConstants.familyEventsByRelation(relation)}&page=1&limit=100',
-        );
-        if (response['success'] == true) {
-          final List<dynamic> data = response['data'] ?? [];
-          allEvents.addAll(data.map((json) => EventModel.fromJson(json)));
-        }
-      } else {
-        final urls = [
-          ApiConstants.getUpcomingEvents,
-          ApiConstants.getHistoryEvents,
-          ApiConstants.todayEvents,
-        ];
+      // Self -> own events via the relationship feed (never ambiguous).
+      // A specific member -> that person's events via the by-member feed.
+      final url = memberId.isEmpty
+          ? '${ApiConstants.familyEventsByRelation('Self')}&page=1&limit=100'
+          : '${ApiConstants.familyEventsByMember(memberId)}&page=1&limit=100';
 
-        final responses = await Future.wait(
-          urls.map((url) => apiService.get("$url?page=1&limit=100")),
-        );
-
-        for (final response in responses) {
-          if (response['success'] == true) {
-            final List<dynamic> data = response['data'];
-            allEvents.addAll(data.map((json) => EventModel.fromJson(json)));
-          }
-        }
+      final response = await apiService.get(url);
+      if (response['success'] == true) {
+        final List<dynamic> data = response['data'] ?? [];
+        allEvents.addAll(data.map((json) => EventModel.fromJson(json)));
       }
 
-      // One entry per event id — the feeds can overlap.
+      // One entry per event id.
       final seen = <String>{};
       calendarEvents.value = allEvents.where((e) {
         final id = e.id;

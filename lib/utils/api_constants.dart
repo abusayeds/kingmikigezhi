@@ -1,7 +1,7 @@
 class ApiConstants {
    // Production API. Dev tunnel: https://sabbir2001.ssh.bd
  static const String baseUrl = 'https://sabbir2001.ssh.bd';
-//   static const String baseUrl = 'https://api.daiwabuyi.com';
+ // static const String baseUrl = 'https://api.daiwabuyi.com';
   static const String apiUrl = '$baseUrl/api/v1';
 
 
@@ -109,6 +109,11 @@ class ApiConstants {
   static const String familyOtherUsersEvents = '$apiUrl/events/feed/by-family-relation?relationShip=Other';
   static String familyEventsByRelation(String relationShip) =>
       '$apiUrl/events/feed/by-family-relation?relationShip=${Uri.encodeQueryComponent(relationShip)}';
+  // Events of ONE specific family member, keyed on their userId. Correct even
+  // when the viewer is in several families and a relationship maps to more
+  // than one person.
+  static String familyEventsByMember(String userId) =>
+      '$apiUrl/events/feed/by-family-member?userId=${Uri.encodeQueryComponent(userId)}';
   static const String getActiveEvents = '$apiUrl/events/feed/active';
   static const String getUpcomingEvents = '$apiUrl/events/feed/upcoming';
   static const String getHistoryEvents = '$apiUrl/events/feed/history';

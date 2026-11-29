@@ -1,3 +1,4 @@
+import 'package:event_sharing/controllers/auth_controller.dart';
 import 'package:event_sharing/controllers/event_controller.dart';
 import 'package:event_sharing/controllers/family_controller.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
@@ -59,8 +60,9 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
 
   final FamilyController _familyController = Get.find<FamilyController>();
 
-  /// API relationship value the calendar is filtered by.
-  String _selectedRelationShip = 'Self';
+  /// userId of the family member the calendar is filtered by.
+  /// Empty string means "Self" (the logged-in user).
+  String _selectedUserId = '';
 
   @override
   void initState() {
@@ -69,7 +71,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     _selectedMonthIndex = _focusedDay.month;
     _selectedYear = _focusedDay.year;
     _eventController.fetchHomeEvents();
-    _eventController.fetchCalendarEvents(relationShip: _selectedRelationShip);
+    _eventController.fetchCalendarEvents(userId: _selectedUserId);
     _loadFamilyMembers();
   }
 
@@ -109,41 +111,68 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     }
   }
 
-  /// "Self" plus one entry per family member that has a relationship set.
-  List<({String label, String relationShip})> _relationOptions() {
-    final options = <({String label, String relationShip})>[
-      (label: 'Self', relationShip: 'Self'),
+  /// "Self" (the logged-in user) plus one entry per distinct family member.
+  /// Each option carries the member's userId, so selecting a person loads
+  /// exactly that person's events — correct even when the viewer is in several
+  /// families and a relationship such as "Spouse" maps to more than one person.
+  List<({String label, String userId})> _memberOptions() {
+    final options = <({String label, String userId})>[
+      (label: 'Self', userId: ''),
     ];
-    final seen = <String>{'Self'};
+    final currentUserId = _currentUserId();
+    final seen = <String>{};
 
     for (final member in _familyController.familyMembers) {
-      final relation = (member.relationShip ?? '').trim();
-      if (relation.isEmpty || relation == 'Self') continue;
-      if (!seen.add(relation)) continue;
+      final uid = member.userId.trim();
+      // Skip the logged-in user themselves (they are already "Self", and in
+      // another family they may appear under a relationship such as "Spouse")
+      // and skip any duplicate person.
+      if (uid.isEmpty ||
+          uid == currentUserId ||
+          (member.relationShip ?? '').trim() == 'Self') {
+        continue;
+      }
+      if (!seen.add(uid)) continue;
 
       final name = [member.user?.firstName, member.user?.lastName]
           .whereType<String>()
           .where((e) => e.trim().isNotEmpty)
           .join(' ');
-      final relationLabel = _relationDisplayName(relation);
-      options.add((
-        label: name.isNotEmpty ? '$name ($relationLabel)' : relationLabel,
-        relationShip: relation,
-      ));
+      final relationLabel = _relationDisplayName(member.relationShip);
+      final String label;
+      if (name.isNotEmpty) {
+        label = relationLabel == 'Member'
+            ? name
+            : '$name ($relationLabel)';
+      } else {
+        label = relationLabel;
+      }
+      options.add((label: label, userId: uid));
     }
     return options;
   }
 
-  Future<void> _onRelationChanged(String relationShip) async {
-    if (relationShip == _selectedRelationShip) return;
-    setState(() => _selectedRelationShip = relationShip);
-    await _eventController.fetchCalendarEvents(relationShip: relationShip);
+  /// Logged-in user's id, used to keep them out of the family-member list.
+  String _currentUserId() {
+    try {
+      return (Get.find<AuthController>().userProfile.value?['id'] ?? '')
+          .toString()
+          .trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _onMemberChanged(String userId) async {
+    if (userId == _selectedUserId) return;
+    setState(() => _selectedUserId = userId);
+    await _eventController.fetchCalendarEvents(userId: userId);
   }
 
   Widget _relationFilter() {
-    final options = _relationOptions();
+    final options = _memberOptions();
     final current = options.firstWhere(
-      (o) => o.relationShip == _selectedRelationShip,
+      (o) => o.userId == _selectedUserId,
       orElse: () => options.first,
     );
 
@@ -167,14 +196,14 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     return PopupMenuButton<String>(
       tooltip: 'Filter calendar by family member',
       position: PopupMenuPosition.under,
-      onSelected: _onRelationChanged,
+      onSelected: _onMemberChanged,
       itemBuilder: (context) => options
           .map(
             (option) => PopupMenuItem<String>(
-              value: option.relationShip,
+              value: option.userId,
               child: Row(
                 children: [
-                  if (option.relationShip == _selectedRelationShip)
+                  if (option.userId == _selectedUserId)
                     Icon(Icons.check,
                         size: 16.sp, color: AppColors.primaryColor)
                   else
@@ -451,6 +480,12 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     return Obx(() {
       _eventsMap = {};
       for (final event in _eventController.homeEvents) {
+        // When a specific family member is selected, only show that person's
+        // home events; under "Self" show the logged-in user's own entries.
+        if (_selectedUserId.isNotEmpty &&
+            event.createdById != _selectedUserId) {
+          continue;
+        }
         if (event.startsAt != null) {
           _eventsMap.putIfAbsent(_dayKey(event.startsAt!), () => []).add(event);
         }
