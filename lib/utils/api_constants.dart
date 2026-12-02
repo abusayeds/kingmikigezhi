@@ -1,7 +1,7 @@
 class ApiConstants {
-   // Production API. Dev tunnel: https://sabbir2001.ssh.bd
- static const String baseUrl = 'https://sabbir2001.ssh.bd';
- // static const String baseUrl = 'https://api.daiwabuyi.com';
+// Production API. Dev tunnel: https://sabbir2001.ssh.bd
+//static const String baseUrl = 'https://sabbir2001.ssh.bd';
+  static const String baseUrl = 'https://api.daiwabuyi.com';
   static const String apiUrl = '$baseUrl/api/v1';
 
 
