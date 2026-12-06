@@ -4,6 +4,7 @@ import 'package:event_sharing/controllers/family_controller.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
 import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/models/event_model.dart';
+import 'package:event_sharing/models/family_model.dart';
 import 'package:event_sharing/models/home_event_model.dart';
 import 'package:event_sharing/utils/app_colors.dart';
 import 'package:event_sharing/utils/app_icons.dart';
@@ -16,7 +17,11 @@ import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class CalendarWithDropdown extends StatefulWidget {
-  const CalendarWithDropdown({super.key});
+  /// Extra widgets shown on the same line as the calendar's family filter
+  /// (the home screen puts its own event filter and the + button here).
+  final List<Widget> actions;
+
+  const CalendarWithDropdown({super.key, this.actions = const []});
 
   @override
   _CalendarWithDropdownState createState() => _CalendarWithDropdownState();
@@ -64,6 +69,11 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
   /// Empty string means "Self" (the logged-in user).
   String _selectedUserId = '';
 
+  /// Members of all the user's families, kept separate from
+  /// [FamilyController.familyMembers] so opening a family on another screen
+  /// does not change this filter.
+  List<FamilyMemberModel> _allFamilyMembers = [];
+
   @override
   void initState() {
     super.initState();
@@ -75,19 +85,21 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     _loadFamilyMembers();
   }
 
-  /// The filter lists every family member. With no family (or no members yet)
-  /// it shows only the current user, as "Self".
+  /// The filter lists the members of every family the user belongs to. With no
+  /// family (or no members yet) it shows only the current user, as "Self".
   Future<void> _loadFamilyMembers() async {
     try {
-      if (_familyController.families.isEmpty) {
-        await _familyController.fetchFamilies(showErrorToast: false);
-      }
-      if (_familyController.families.isEmpty) return;
-      await _familyController.fetchFamilyMembers(
-        _familyController.families.first.id,
-        showErrorToast: false,
-      );
-      if (mounted) setState(() {});
+      final members = await _familyController.fetchAllMyFamilyMembers();
+      if (!mounted) return;
+      setState(() {
+        _allFamilyMembers = members;
+        // The selected person may have left the family: fall back to "Self".
+        if (_selectedUserId.isNotEmpty &&
+            !members.any((m) => m.userId == _selectedUserId)) {
+          _selectedUserId = '';
+          _eventController.fetchCalendarEvents(userId: '');
+        }
+      });
     } catch (_) {
       // The calendar still works with just "Self".
     }
@@ -122,7 +134,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     final currentUserId = _currentUserId();
     final seen = <String>{};
 
-    for (final member in _familyController.familyMembers) {
+    for (final member in _allFamilyMembers) {
       final uid = member.userId.trim();
       // Skip the logged-in user themselves (they are already "Self", and in
       // another family they may appear under a relationship such as "Spouse")
@@ -516,7 +528,14 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
           // Family-member filter for the calendar (point 1).
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
-            children: [_relationFilter()],
+            children: [
+              // Shrinks (with "…") instead of overflowing on narrow phones.
+              Flexible(child: _relationFilter()),
+              for (final action in widget.actions) ...[
+                SizedBox(width: 8.w),
+                action,
+              ],
+            ],
           ),
           SizedBox(height: 4.h),
           Row(

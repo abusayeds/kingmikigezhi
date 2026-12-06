@@ -161,12 +161,14 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: EdgeInsets.symmetric(horizontal: 24.h),
               child: _searchBar(),
             ),
+            // One line: calendar filter, home event filter and the + button.
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 24.h),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Obx(() {
+              child: CalendarWithDropdown(
+                actions: [
+                  // Shrinks (with "…") so the row never overflows.
+                  Flexible(
+                    child: Obx(() {
                     if (!_hasFamilyMemberFilters) {
                       return Container(
                         height: 23.h,
@@ -243,35 +245,35 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              dropdownValue,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.sp,
+                            Flexible(
+                              child: Text(
+                                dropdownValue,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10.sp,
+                                ),
                               ),
                             ),
-                            SizedBox(width: 20.w),
+                            SizedBox(width: 8.w),
                             SvgPicture.asset(AppIcons.down_ArrowIcon),
                           ],
                         ),
                       ),
                     );
                   }),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 10),
-                    child: IconButton(
-                      icon: const Icon(Icons.add, size: 30),
-                      onPressed: () {
-                        HomePageAddBottomSheetWidget.addBottomSheet(context);
-                      },
-                    ),
+                  ),
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: const Icon(Icons.add, size: 30),
+                    onPressed: () {
+                      HomePageAddBottomSheetWidget.addBottomSheet(context);
+                    },
                   ),
                 ],
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.h),
-              child: const CalendarWithDropdown(),
             ),
             SizedBox(height: 16.h),
             Padding(

@@ -32,12 +32,23 @@ class _CriteriaOption {
   final int? min;
   final int? max;
 
-  const _CriteriaOption(this.criteria, this.label, {this.min, this.max});
+  /// Name shown for a label-less option instead of [criteria] ("All").
+  final String? title;
+
+  const _CriteriaOption(this.criteria, this.label,
+      {this.min, this.max, this.title});
 
   /// Stable id used as the DropdownMenuItem value.
-  String get id => label == null ? criteria : '$criteria|$label';
+  String get id => title ?? (label == null ? criteria : '$criteria|$label');
 
-  String get display => label == null ? criteria : '$criteria  $label';
+  String get display =>
+      title ?? (label == null ? criteria : '$criteria  $label');
+
+  /// Stored in EventGroup.valueLabel: the band label, or "All".
+  String? get storedLabel => label ?? title;
+
+  /// Group name for label-less options: "All" or "Default".
+  String get plainName => title ?? criteria;
 
   bool get isLabelBased =>
       criteria == 'UTR' || criteria == 'Level' || criteria == 'Class';
@@ -50,6 +61,8 @@ class _CriteriaOption {
 class _StepThreeFormState extends State<StepThreeForm> {
   /// Criteria presets, exactly as specified by the client.
   static const List<_CriteriaOption> _criteriaOptions = [
+    // "All" is open to everyone; stored as Default with the label "All".
+    _CriteriaOption('Default', null, title: 'All'),
     _CriteriaOption('Default', null),
 
     _CriteriaOption('Age', '6-12', min: 6, max: 12),
@@ -185,7 +198,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
       }
 
       final generatedName = option.isDefault
-          ? 'Default'
+          ? option.plainName
           : (option.isAge
               ? '${option.criteria} $conditionLabel $value'
               : '${option.criteria} $conditionLabel ${option.label}');
@@ -201,7 +214,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
         condition,
         value,
         snapshotRounds,
-        valueLabel: option.label,
+        valueLabel: option.storedLabel,
       );
       addeventcontroller.clearTempRounds();
       setState(() {
@@ -250,7 +263,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                 ),
               Flexible(
                 child: Text(
-                  option.label ?? option.criteria,
+                  option.label ?? option.display,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12.sp),
                 ),
@@ -333,7 +346,9 @@ class _StepThreeFormState extends State<StepThreeForm> {
   /// "Age  Up to  15" / "Class  Equal  Class A" / "Default"
   String _groupSummary(Map<String, dynamic> group) {
     final criteria = group['criteria']?.toString() ?? '';
-    if (criteria == 'Default') return 'Default';
+    if (criteria == 'Default') {
+      return group['valueLabel']?.toString() == 'All' ? 'All' : 'Default';
+    }
 
     final condition = _conditionLabel(group['condition']?.toString() ?? '');
     final label = group['valueLabel']?.toString().trim();
@@ -374,7 +389,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
     final apiCondition = _mapConditionToApi(_selectedCondition!);
     final conditionLabel = _conditionLabel(apiCondition);
     final generatedName = option.isDefault
-        ? 'Default'
+        ? option.plainName
         : (option.isAge
             ? '${option.criteria} $conditionLabel $parsedValue'
             : '${option.criteria} $conditionLabel ${option.label}');

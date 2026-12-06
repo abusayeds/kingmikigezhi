@@ -71,6 +71,46 @@ class FamilyController extends GetxController {
     }
   }
 
+  /// Every member of every family the logged-in user belongs to, across all
+  /// pages of families. Used by the calendar's family-member filter.
+  ///
+  /// Returns a fresh list instead of writing to [families] / [familyMembers],
+  /// so it never changes what the Family screens are showing.
+  Future<List<FamilyMemberModel>> fetchAllMyFamilyMembers() async {
+    final familyIds = <String>[];
+    var page = 1;
+    var hasMore = true;
+    while (hasMore) {
+      final response = await apiService
+          .get('${ApiConstants.myFamilies}?page=$page&limit=50');
+      if (response == null || response['success'] != true) break;
+      final pageData = FamilyPaginationResponse.fromJson(response);
+      familyIds.addAll(pageData.families.map((f) => f.id));
+      hasMore = pageData.hasNext && page < pageData.totalPages;
+      page++;
+    }
+
+    final memberLists = await Future.wait(familyIds.map((familyId) async {
+      try {
+        final response = await apiService.get(ApiConstants
+            .familyMemberbyFamilyId
+            .replaceAll(':familyId', familyId));
+        if (response != null &&
+            response['success'] == true &&
+            response['data'] is List) {
+          return (response['data'] as List)
+              .map((member) => FamilyMemberModel.fromJson(member))
+              .toList();
+        }
+      } catch (_) {
+        // One family failing to load should not hide the others.
+      }
+      return <FamilyMemberModel>[];
+    }));
+
+    return memberLists.expand((members) => members).toList();
+  }
+
   Future<void> loadNextPage() async {
     if (hasNext && !isLoading.value) {
       await fetchFamilies(page: currentPage + 1);

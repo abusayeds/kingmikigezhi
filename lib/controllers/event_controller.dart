@@ -143,6 +143,9 @@ class EventController extends GetxController {
           : '${ApiConstants.familyEventsByMember(memberId)}&page=1&limit=100';
 
       final response = await apiService.get(url);
+      // The user picked someone else while this was loading: drop the stale
+      // result so it cannot overwrite the newer person's events.
+      if (calendarMemberId.value != memberId) return;
       if (response['success'] == true) {
         final List<dynamic> data = response['data'] ?? [];
         allEvents.addAll(data.map((json) => EventModel.fromJson(json)));
