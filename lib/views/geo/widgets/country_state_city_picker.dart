@@ -1,7 +1,9 @@
 import 'package:event_sharing/utils/app_colors.dart';
+import 'package:event_sharing/utils/app_icons.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../models/country.dart';
 import '../models/city_state.dart';
 import '../models/city.dart';
@@ -181,20 +183,20 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _fieldLabel('Country'),
-        DropdownButtonFormField<Country>(
+        _box(DropdownButtonFormField<Country>(
           key: ValueKey('country-${_selectedCountry?.id}'),
           initialValue: _selectedCountry,
           decoration: _fieldDecoration(),
           style: _valueTextStyle(context),
-          icon: const Icon(Icons.arrow_drop_down_sharp),
+          icon: _arrow(),
+          iconSize: 16.w,
           isExpanded: true,
-          hint: const Text('Select country'),
+          hint: Text('Select country', style: _hintTextStyle(context)),
           items: _countries
               .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
               .toList(),
           onChanged: _onCountryChanged,
-        ),
-        SizedBox(height: 10.h),
+        )),
         _fieldLabel('State / Province'),
         if (_loadingStates)
           const Padding(
@@ -202,24 +204,20 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
             child: LinearProgressIndicator(),
           )
         else
-          DropdownButtonFormField<CityState>(
+          _box(DropdownButtonFormField<CityState>(
             key: ValueKey(
                 'state-${_selectedCountry?.id}-${_selectedState?.id}'),
             initialValue: _selectedState,
-            decoration: _fieldDecoration(
-              helperText: _selectedCountry == null
-                  ? 'Select a country first'
-                  : (_states.isEmpty
-                      ? 'No states found for this country'
-                      : null),
-            ),
+            decoration: _fieldDecoration(),
             style: _valueTextStyle(context),
-            icon: const Icon(Icons.arrow_drop_down_sharp),
+            icon: _arrow(),
+            iconSize: 16.w,
             isExpanded: true,
             hint: Text(
               _selectedCountry == null
                   ? 'Select country first'
                   : (_states.isEmpty ? 'No states available' : 'Select state'),
+              style: _hintTextStyle(context),
             ),
             items: _states
                 .map((s) => DropdownMenuItem(value: s, child: Text(s.name)))
@@ -227,8 +225,7 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
             onChanged: (_selectedCountry == null || _states.isEmpty)
                 ? null
                 : _onStateChanged,
-          ),
-        SizedBox(height: 10.h),
+          )),
         _fieldLabel('City'),
         if (_loadingCities)
           const Padding(
@@ -236,21 +233,19 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
             child: LinearProgressIndicator(),
           )
         else
-          DropdownButtonFormField<City>(
+          _box(DropdownButtonFormField<City>(
             key: ValueKey('city-${_selectedState?.id}-${_selectedCity?.id}'),
             initialValue: _selectedCity,
-            decoration: _fieldDecoration(
-              helperText: _selectedState == null
-                  ? 'Select a state first'
-                  : (_cities.isEmpty ? 'No cities found for this state' : null),
-            ),
+            decoration: _fieldDecoration(),
             style: _valueTextStyle(context),
-            icon: const Icon(Icons.arrow_drop_down_sharp),
+            icon: _arrow(),
+            iconSize: 16.w,
             isExpanded: true,
             hint: Text(
               _selectedState == null
                   ? 'Select state first'
                   : (_cities.isEmpty ? 'No cities available' : 'Select city'),
+              style: _hintTextStyle(context),
             ),
             items: _cities
                 .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
@@ -258,7 +253,7 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
             onChanged: (_selectedState == null || _cities.isEmpty)
                 ? null
                 : _onCityChanged,
-          ),
+          )),
       ],
     );
   }
@@ -269,8 +264,9 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
   // label above the field rather than a floating Material label.
 
   Widget _fieldLabel(String text) {
+    // Same spacing as the other labels on the edit profile form.
     return Padding(
-      padding: EdgeInsets.only(bottom: 6.h),
+      padding: EdgeInsets.only(top: 12.h, bottom: 6.h),
       child: Text(
         text,
         style: AppStyles.fontSize16(fontWeight: FontWeight.w600),
@@ -278,34 +274,60 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
     );
   }
 
+  // Same font, size and colours as CustomTextField. The theme font is set
+  // explicitly because a dropdown does not inherit it the way a text field does.
   TextStyle _valueTextStyle(BuildContext context) {
     return TextStyle(
-      fontSize: 14.sp,
-      color: Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black,
+      fontFamily: Theme.of(context).textTheme.bodyLarge?.fontFamily,
+      fontSize: 13.sp,
+      color: Colors.black,
     );
   }
 
-  OutlineInputBorder _border() {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8.0),
-      borderSide: BorderSide(width: 1.w, color: AppColors.primaryColor),
+  TextStyle _hintTextStyle(BuildContext context) {
+    return TextStyle(
+      fontFamily: 'Poppins',
+      fontSize: 13.sp,
+      color: AppColors.hintColor,
     );
   }
 
-  InputDecoration _fieldDecoration({String? helperText}) {
+  Widget _arrow() {
+    return SvgPicture.asset(
+      AppIcons.downArrowIcon,
+      width: 16.w,
+      height: 16.w,
+      colorFilter: ColorFilter.mode(AppColors.primaryColor, BlendMode.srcIn),
+    );
+  }
+
+
+  // The box (fill, border, height) is drawn by _box so these dropdowns are
+  // exactly as tall as the text fields on the form; the field has no border.
+  InputDecoration _fieldDecoration() {
     return InputDecoration(
       isDense: true,
-      contentPadding:
-          EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-      filled: true,
-      fillColor: AppColors.fillColor,
-      helperText: helperText,
-      helperStyle: TextStyle(fontSize: 11.sp, color: AppColors.greyColor),
-      border: _border(),
-      enabledBorder: _border(),
-      focusedBorder: _border(),
-      disabledBorder: _border(),
-      errorBorder: _border(),
+      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 0),
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      disabledBorder: InputBorder.none,
+      errorBorder: InputBorder.none,
     );
   }
+
+  Widget _box(Widget child) {
+    return Container(
+      height: AppStyles.standardHeight,
+      alignment: Alignment.center,
+      padding: EdgeInsets.only(right: 16.w),
+      decoration: BoxDecoration(
+        color: AppColors.fillColor,
+        borderRadius: BorderRadius.circular(8.0),
+        border: Border.all(width: 1.w, color: AppColors.primaryColor),
+      ),
+      child: child,
+    );
+  }
+
 }

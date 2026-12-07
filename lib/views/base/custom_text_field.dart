@@ -30,6 +30,9 @@ class CustomTextField extends StatefulWidget {
   final TextStyle? hintTextStyle;
   final Color? borderColor; // Added border color parameter
   final double? height; // Standard height parameter
+  // Draw the border over the full height instead of only around the text,
+  // so a single-line field is exactly as tall as the dropdowns beside it.
+  final bool fillHeight;
 
   const CustomTextField({
     super.key,
@@ -55,6 +58,7 @@ class CustomTextField extends StatefulWidget {
     this.hintTextStyle,
     this.borderColor, // Added to constructor
     this.height, // Added height parameter
+    this.fillHeight = false,
   });
 
   @override
@@ -80,9 +84,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
         (isMultiLine
             ? (AppStyles.standardHeight + (18.h * (lines - 1)))
             : AppStyles.standardHeight);
-    return SizedBox(
-      height: fieldHeight,
-      child: TextFormField(
+    // fillHeight: the box (border + fill) is drawn by a Container of exactly
+    // fieldHeight and the field itself has no border, so it lines up with
+    // dropdowns of the same height.
+    final boxed = widget.fillHeight && !isMultiLine;
+    final field = TextFormField(
         maxLines: widget.maxLines,
         textAlignVertical:
             isMultiLine ? TextAlignVertical.top : TextAlignVertical.center,
@@ -111,7 +117,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             vertical:
                 widget.contenpaddingVertical ?? (isMultiLine ? 10.h : 12.h),
           ),
-          filled: true,
+          filled: !boxed,
           fillColor: widget.filColor ?? AppColors.fillColor,
           prefixIcon: widget.prifixicon,
           suffixIcon: widget.isPassword
@@ -144,13 +150,29 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 fontFamily: 'Poppins',
                 fontSize: 13.sp,
               ),
-          border: _buildOutlineInputBorder(),
-          errorBorder: _buildOutlineInputBorder(),
-          focusedBorder: _buildOutlineInputBorder(),
-          enabledBorder: _buildOutlineInputBorder(),
-          disabledBorder: _buildOutlineInputBorder(),
+          border: boxed ? InputBorder.none : _buildOutlineInputBorder(),
+          errorBorder: boxed ? InputBorder.none : _buildOutlineInputBorder(),
+          focusedBorder: boxed ? InputBorder.none : _buildOutlineInputBorder(),
+          enabledBorder: boxed ? InputBorder.none : _buildOutlineInputBorder(),
+          disabledBorder: boxed ? InputBorder.none : _buildOutlineInputBorder(),
+        ),
+      );
+
+    if (!boxed) {
+      return SizedBox(height: fieldHeight, child: field);
+    }
+    return Container(
+      height: fieldHeight,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: widget.filColor ?? AppColors.fillColor,
+        borderRadius: BorderRadius.circular(8.0),
+        border: Border.all(
+          width: 1.w,
+          color: widget.borderColor ?? AppColors.primaryColor,
         ),
       ),
+      child: field,
     );
   }
 

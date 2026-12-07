@@ -6,7 +6,6 @@ import 'package:event_sharing/utils/phone_utils.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/skillItem.dart';
 import 'package:event_sharing/views/geo/widgets/country_state_city_picker.dart';
-import 'package:event_sharing/views/screen/AddEvent/InnerWidget/dotted_border_container.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -361,67 +360,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ],
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.h),
-                    child: Text('Account ID',
-                        style:
-                            AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Account ID'),
                   _buildEditableTextField(
                     controller: _accountIdController,
                     hintText: 'Account ID',
                     isEditable: true,
                     onTap: () {},
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.h),
-                    child: Text('First Name',
-                        style:
-                            AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  ),
+                  _label('First Name'),
                   _buildEditableTextField(
                     controller: _firstNameController,
                     hintText: 'First Name',
                     isEditable: true,
                     onTap: () {},
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.h),
-                    child: Text('Last Name',
-                        style:
-                            AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Last Name'),
                   _buildEditableTextField(
                     controller: _lastNameController,
                     hintText: 'Last Name',
                     isEditable: true,
                     onTap: () {},
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.h),
-                    child: Text('Public display name',
-                        style:
-                            AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Public display name'),
                   _buildEditableTextField(
                     controller: _usernameController,
                     hintText: 'Username',
                     isEditable: true,
                     onTap: () {},
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.h),
-                    child: Text('Gender',
-                        style:
-                            AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Gender'),
                   _buildGenderSelector(),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.h),
-                    child: Text('Birthday',
-                        style:
-                            AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Birthday'),
                   Row(
                     children: [
                       Expanded(
@@ -452,24 +421,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     ],
                   ),
-                  Padding(
-                      padding: EdgeInsets.symmetric(vertical: 4.h),
-                      child: Text('Email',
-                          style: AppStyles.fontSize16(
-                              fontWeight: FontWeight.w600))),
+                  _label('Email'),
                   CustomTextField(
                     keyboardType: TextInputType.text,
                     controller: _emailController,
                     hintText: 'email@example.com',
                     readOnly: true,
-                    prifixicon: _prefixIcon(AppIcons.mailIcon),
+                    fillHeight: true,
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.h),
-                    child: Text('Phone Number',
-                        style:
-                            AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Phone Number'),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -477,7 +437,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       Container(
                         // Same fill, border and radius as CustomTextField so the
                         // code box lines up with the number field beside it.
-                        height: 48.h,
+                        height: _fieldHeight,
                         decoration: BoxDecoration(
                             color: AppColors.fillColor,
                             border: Border.all(
@@ -487,7 +447,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             SizedBox(
-                              height: 48.h,
+                              height: _fieldHeight,
                               child: CountryCodePicker(
                                 key: _countryPickerKey,
                                 showFlag: true,
@@ -513,14 +473,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ),
                             Padding(
                                 padding: EdgeInsets.only(right: 5.w),
-                                child: const Icon(Icons.arrow_drop_down_sharp))
+                                child: _dropdownArrow)
                           ],
                         ),
                       ),
                       SizedBox(width: 10.w),
                       Expanded(
                         child: CustomTextField(
-                          height: 48.h,
+                          fillHeight: true,
                           controller: phoneNumberController,
                           keyboardType: TextInputType.phone,
                           hintText: AppStrings.phoneNumberHintText,
@@ -529,10 +489,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     ],
                   ),
-                  SizedBox(height: 8.h),
-                  Text('Location',
-                      style: AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  SizedBox(height: 8.h),
                   CountryStateCityPicker(
                     initialCountry: locationCountry,
                     initialState: locationState,
@@ -545,19 +501,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       });
                     },
                   ),
-                  SizedBox(height: 10.h),
-                  DottedBorderContainer(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w),
-                      child: Column(
+                  Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Padding(
-                            padding: EdgeInsets.only(bottom: 8.h),
-                            child: Text('Skill',
-                                style: AppStyles.fontSize16(
-                                    fontWeight: FontWeight.w600)),
-                          ),
+                          _label('Skill'),
                           Row(
                             children: [
                               Expanded(
@@ -565,121 +512,59 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   mainAxisAlignment: MainAxisAlignment.start,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      'Start Year',
-                                      style: AppStyles.fontSize16(
-                                          fontWeight: FontWeight.w600),
-                                    ),
-                                    SizedBox(height: 8.h),
+                                    Text('Start Year',
+                                        style: AppStyles.fontSize16(
+                                            fontWeight: FontWeight.w600)),
+                                    SizedBox(height: 6.h),
                                     Obx(() {
-                                      final years = _authController
-                                          .editOptionYears;
-                                      return Container(
-                                        height: 52.h,
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 8),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                              color: AppColors.borderColor),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          color: AppColors.fillColor,
-                                        ),
-                                        child: DropdownButtonHideUnderline(
-                                          child: DropdownButton<String>(
-                                            icon: SvgPicture.asset(
-                                              AppIcons.downArrowIcon,
-                                              colorFilter: ColorFilter.mode(
-                                                  AppColors.primaryColor,
-                                                  BlendMode.srcIn),
-                                            ),
-                                            isExpanded: true,
-                                            value: _selectedStartYear,
-                                            hint: Text(
-                                              'Year',
-                                              style: TextStyle(
-                                                  color:
-                                                      AppColors.color414141,
-                                                  fontSize: 14.sp),
-                                            ),
-                                            items: years
-                                                .map((y) =>
-                                                    DropdownMenuItem<String>(
-                                                      value: y.toString(),
-                                                      child:
-                                                          Text(y.toString()),
-                                                    ))
-                                                .toList(),
-                                            onChanged: years.isNotEmpty
-                                                ? (v) => setState(
-                                                    () => _selectedStartYear =
-                                                        v)
-                                                : null,
-                                          ),
-                                        ),
+                                      final years =
+                                          _authController.editOptionYears;
+                                      return _dropdownField<String>(
+                                        value: _selectedStartYear,
+                                        hint: 'Year',
+                                        items: years
+                                            .map((y) => DropdownMenuItem<String>(
+                                                  value: y.toString(),
+                                                  child: Text(y.toString()),
+                                                ))
+                                            .toList(),
+                                        onChanged: years.isNotEmpty
+                                            ? (v) => setState(
+                                                () => _selectedStartYear = v)
+                                            : null,
                                       );
                                     }),
                                   ],
                                 ),
                               ),
-                              SizedBox(width: 16.w),
+                              SizedBox(width: 8.w),
                               Expanded(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.start,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      'Program',
-                                      style: AppStyles.fontSize16(
-                                          fontWeight: FontWeight.w600),
-                                    ),
-                                    SizedBox(height: 8.h),
+                                    Text('Program',
+                                        style: AppStyles.fontSize16(
+                                            fontWeight: FontWeight.w600)),
+                                    SizedBox(height: 6.h),
                                     Obx(() {
-                                      final programs = _authController
-                                          .editOptionPrograms;
-                                      return Container(
-                                        height: 52.h,
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 8),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                              color: AppColors.borderColor),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          color: AppColors.fillColor,
-                                        ),
-                                        child: DropdownButtonHideUnderline(
-                                          child: DropdownButton<String>(
-                                            icon: SvgPicture.asset(
-                                              AppIcons.downArrowIcon,
-                                              colorFilter: ColorFilter.mode(
-                                                  AppColors.primaryColor,
-                                                  BlendMode.srcIn),
-                                            ),
-                                            isExpanded: true,
-                                            value: _selectedProgramId,
-                                            hint: Text(
-                                              'Program',
-                                              style: TextStyle(
-                                                  color:
-                                                      AppColors.color414141,
-                                                  fontSize: 14.sp),
-                                            ),
-                                            items: programs
-                                                .map((p) =>
-                                                    DropdownMenuItem<String>(
-                                                      value: p['id'],
-                                                      child: Text(
-                                                          p['name'] ?? ''),
-                                                    ))
-                                                .toList(),
-                                            onChanged: programs.isNotEmpty
-                                                ? (v) => setState(
-                                                    () => _selectedProgramId =
-                                                        v)
-                                                : null,
-                                          ),
-                                        ),
+                                      final programs =
+                                          _authController.editOptionPrograms;
+                                      return _dropdownField<String>(
+                                        value: _selectedProgramId,
+                                        hint: 'Program',
+                                        items: programs
+                                            .map((p) => DropdownMenuItem<String>(
+                                                  value: p['id'],
+                                                  child: Text(p['name'] ?? '',
+                                                      overflow:
+                                                          TextOverflow.ellipsis),
+                                                ))
+                                            .toList(),
+                                        onChanged: programs.isNotEmpty
+                                            ? (v) => setState(
+                                                () => _selectedProgramId = v)
+                                            : null,
                                       );
                                     }),
                                   ],
@@ -770,9 +655,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           SizedBox(height: 10.h),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10.h),
                   Obx(() => CustomButton(
                         color: AppColors.buttonA47059,
                         borderColor: Colors.white,
@@ -797,25 +680,73 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required ValueChanged<String?> onChanged,
   }) {
     final safeValue = (value != null && items.contains(value)) ? value : null;
-    return Container(
-      height: 52.h,
-      padding: EdgeInsets.symmetric(horizontal: 8.w),
-      decoration: BoxDecoration(
+    return _dropdownField<String>(
+      value: safeValue,
+      hint: hint,
+      // Narrow boxes: a little less side padding so "1998" fits.
+      horizontalPadding: 12.w,
+      items: items
+          .map((e) => DropdownMenuItem<String>(value: e, child: Text(e)))
+          .toList(),
+      onChanged: onChanged,
+    );
+  }
+
+  // ── One look for every input on this form ─────────────────────────────────
+  // Text fields (CustomTextField with fillHeight) and dropdowns share the same
+  // height, border, fill, radius, padding, font and arrow, so they line up.
+
+  double get _fieldHeight => AppStyles.standardHeight;
+
+  TextStyle get _fieldTextStyle => TextStyle(
+      fontFamily: 'Poppins', fontSize: 13.sp, color: Colors.black);
+
+  TextStyle get _fieldHintStyle => TextStyle(
+      fontFamily: 'Poppins', fontSize: 13.sp, color: AppColors.hintColor);
+
+  BoxDecoration get _fieldDecoration => BoxDecoration(
         color: AppColors.fillColor,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.primaryColor),
-      ),
+        borderRadius: BorderRadius.circular(8.0),
+        border: Border.all(color: AppColors.primaryColor, width: 1.w),
+      );
+
+  Widget get _dropdownArrow => SvgPicture.asset(
+        AppIcons.downArrowIcon,
+        width: 16.w,
+        height: 16.w,
+        colorFilter: ColorFilter.mode(AppColors.primaryColor, BlendMode.srcIn),
+      );
+
+  Widget _label(String text) {
+    return Padding(
+      padding: EdgeInsets.only(top: 12.h, bottom: 6.h),
+      child: Text(text,
+          style: AppStyles.fontSize16(fontWeight: FontWeight.w600)),
+    );
+  }
+
+  Widget _dropdownField<T>({
+    required T? value,
+    required String hint,
+    required List<DropdownMenuItem<T>> items,
+    required ValueChanged<T?>? onChanged,
+    double? horizontalPadding,
+  }) {
+    return Container(
+      height: _fieldHeight,
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding ?? 16.w),
+      decoration: _fieldDecoration,
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
+        child: DropdownButton<T>(
           isExpanded: true,
-          value: safeValue,
-          hint: Text(hint, style: TextStyle(fontSize: 13.sp)),
-          items: items
-              .map((e) => DropdownMenuItem<String>(
-                    value: e,
-                    child: Text(e, style: TextStyle(fontSize: 13.sp)),
-                  ))
-              .toList(),
+          value: value,
+          icon: _dropdownArrow,
+          iconSize: 16.w,
+          style: _fieldTextStyle,
+          dropdownColor: AppColors.fillColor,
+          borderRadius: BorderRadius.circular(8.0),
+          hint: Text(hint, style: _fieldHintStyle),
+          items: items,
           onChanged: onChanged,
         ),
       ),
@@ -836,6 +767,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           controller: controller,
           hintText: hintText,
           readOnly: !isEditable,
+          fillHeight: true,
         ),
       ),
     );
@@ -845,12 +777,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // Same fill, border, radius and padding as the CustomTextField inputs
     // above and below it, so the form reads as one consistent column.
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-      decoration: BoxDecoration(
-        color: AppColors.fillColor,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.primaryColor, width: 1.w),
-      ),
+      height: _fieldHeight,
+      padding: EdgeInsets.symmetric(horizontal: 8.w),
+      decoration: _fieldDecoration,
       child: Row(
         children: [
           Expanded(child: _genderOption('Male')),
@@ -875,7 +804,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             onChanged: (value) => setState(() => selectedGender = value!),
           ),
           SizedBox(width: 4.w),
-          Text(label, style: TextStyle(fontSize: 14.sp)),
+          Text(label, style: _fieldTextStyle),
         ],
       ),
     );
@@ -917,20 +846,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       skills: skills,
     );
 
-    if (success) {
-      Get.back();
+    // Navigator.pop, not Get.back(): Get.back() closes the open
+    // "Profile updated" snackbar instead of this screen, so the user stayed
+    // here and thought saving had not worked.
+    if (success && mounted) {
+      Navigator.of(context).pop();
     }
-  }
-
-  _prefixIcon(String icon) {
-    return Padding(
-      padding: EdgeInsets.only(left: 8.w, right: 16.w),
-      child: SvgPicture.asset(
-        icon,
-        fit: BoxFit.contain,
-        color: AppColors.primaryColor,
-      ),
-    );
   }
 
   void showImagePickerOption(BuildContext context) {
