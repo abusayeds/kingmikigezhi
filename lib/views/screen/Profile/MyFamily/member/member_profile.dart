@@ -1,3 +1,6 @@
+import 'package:event_sharing/utils/app_images.dart';
+import 'package:event_sharing/utils/relationship_label.dart';
+import 'package:event_sharing/views/base/app_remote_image.dart';
 import 'package:event_sharing/controllers/family_controller.dart';
 import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/models/family_model.dart';
@@ -9,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 class MyFamilyMemberAddScreen extends StatefulWidget {
   final String? familyId;
@@ -46,7 +48,7 @@ class _MyFamilyMemberAddScreenState extends State<MyFamilyMemberAddScreen> {
       final first = member.user?.firstName ?? '';
       final last = member.user?.lastName ?? '';
       final username = member.user?.username ?? '';
-      final relation = member.relationShip ?? '';
+      final relation = relationshipLabel(member.relationShip);
       return '$first $last'.toLowerCase().contains(query) ||
           username.toLowerCase().contains(query) ||
           relation.toLowerCase().contains(query);
@@ -176,7 +178,7 @@ class _MyFamilyMemberAddScreenState extends State<MyFamilyMemberAddScreen> {
                             : '',
                         member.createdAt,
                         member.user?.profilePicture ?? '',
-                        member.relationShip ?? 'Member',
+                        relationshipLabel(member.relationShip),
                         userId: member.userId,
                         familyMemberId: member.id,
                       ),
@@ -324,16 +326,25 @@ class _MyFamilyMemberAddScreenState extends State<MyFamilyMemberAddScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                CircleAvatar(
-                  backgroundImage: imageUrl.isNotEmpty
-                      ? CachedNetworkImageProvider(imageUrl)
-                      : null,
-                  radius: 30.r,
-                  backgroundColor: AppColors.colorEDF2F4,
-                  child: imageUrl.isEmpty
-                      ? Icon(Icons.person,
-                          size: 30.r, color: AppColors.greyColor)
-                      : null,
+                // AppRemoteImage also renders SVG avatars (the default picture is
+                // an SVG) and falls back to the logo if the image fails.
+                ClipOval(
+                  child: Container(
+                    width: 60.r,
+                    height: 60.r,
+                    color: AppColors.colorEDF2F4,
+                    child: imageUrl.isEmpty
+                        ? Icon(Icons.person,
+                            size: 30.r, color: AppColors.greyColor)
+                        : AppRemoteImage(
+                            url: imageUrl,
+                            width: 60.r,
+                            height: 60.r,
+                            fit: BoxFit.cover,
+                            errorWidget: Image.asset(AppImages.logo,
+                                width: 60.r, height: 60.r, fit: BoxFit.cover),
+                          ),
+                  ),
                 ),
                 SizedBox(width: 12.w),
                 Expanded(

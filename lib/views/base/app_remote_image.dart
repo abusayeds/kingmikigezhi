@@ -49,6 +49,9 @@ class AppRemoteImage extends StatelessWidget {
         height: height,
         fit: fit,
         placeholderBuilder: (_) => _shimmer(),
+        // Without this a broken SVG link stays a grey shimmer forever.
+        errorBuilder: (context, error, stackTrace) =>
+            errorWidget ?? _fallback(),
       );
     }
 

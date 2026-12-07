@@ -177,12 +177,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: AppColors.primaryColor,
                           borderRadius: BorderRadius.circular(6.r),
                         ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Self',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10.sp,
+                        // widthFactor: as wide as the text, not the row.
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            'Self',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.sp,
+                            ),
                           ),
                         ),
                       );

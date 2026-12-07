@@ -4,6 +4,7 @@ import 'package:event_sharing/controllers/auth_controller.dart';
 import 'package:event_sharing/controllers/family_controller.dart';
 import 'package:event_sharing/helpers/route_args.dart';
 import 'package:event_sharing/utils/phone_utils.dart';
+import 'package:event_sharing/utils/relationship_label.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/skillItem.dart';
 import 'package:event_sharing/views/screen/AddEvent/InnerWidget/dotted_border_container.dart';
@@ -230,7 +231,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                           return DropdownMenuItem<String>(
                             value: value,
                             child: Text(
-                              value,
+                              relationshipLabel(value),
                               style: const TextStyle(color: Colors.black),
                             ),
                           );

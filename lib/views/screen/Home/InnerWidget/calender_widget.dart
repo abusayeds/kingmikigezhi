@@ -83,6 +83,19 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     _eventController.fetchHomeEvents();
     _eventController.fetchCalendarEvents(userId: _selectedUserId);
     _loadFamilyMembers();
+    // Right after login the first request can fail before the session is
+    // ready; reload whenever the app's family list changes (the home screen
+    // and Family screens refresh it), so the filter catches up.
+    _familiesWorker =
+        ever(_familyController.families, (_) => _loadFamilyMembers());
+  }
+
+  Worker? _familiesWorker;
+
+  @override
+  void dispose() {
+    _familiesWorker?.dispose();
+    super.dispose();
   }
 
   /// The filter lists the members of every family the user belongs to. With no
@@ -193,14 +206,17 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       return Container(
         height: 26.h,
         padding: EdgeInsets.symmetric(horizontal: 10.w),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.primaryColor,
           borderRadius: BorderRadius.circular(6.r),
         ),
-        child: Text(
-          current.label,
-          style: TextStyle(color: Colors.white, fontSize: 11.sp),
+        // widthFactor keeps the chip as wide as its text, not the whole row.
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            current.label,
+            style: TextStyle(color: Colors.white, fontSize: 11.sp),
+          ),
         ),
       );
     }
