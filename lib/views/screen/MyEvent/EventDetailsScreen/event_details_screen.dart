@@ -348,11 +348,11 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            width: 32.w,
-            height: 32.w,
+            width: 38.w,
+            height: 38.w,
             child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Center(child: icon),
+              padding: EdgeInsets.all(8.w),
+              child: FittedBox(fit: BoxFit.contain, child: icon),
             ),
           ),
         ),
@@ -1086,8 +1086,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                         onTap: _isVerifying ? null : _verifyEvent,
                         icon: _isVerifying
                             ? SizedBox(
-                                width: 14.w,
-                                height: 14.w,
+                                width: 18.w,
+                                height: 18.w,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   color: AppColors.primaryColor,
