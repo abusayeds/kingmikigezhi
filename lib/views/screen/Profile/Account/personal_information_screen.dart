@@ -3,7 +3,6 @@ import 'package:event_sharing/controllers/auth_controller.dart';
 import 'package:event_sharing/utils/app_strings.dart';
 import 'package:event_sharing/utils/phone_utils.dart';
 import 'package:event_sharing/utils/style.dart';
-import 'package:event_sharing/views/base/custom_text_field.dart';
 import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/views/base/custom_button.dart';
 import 'package:event_sharing/views/base/pull_to_refresh.dart';
@@ -30,24 +29,6 @@ class _PersonalInformationScreenState
     extends State<PersonalInformationScreen> {
   final AuthController _authController = Get.find<AuthController>();
 
-  final TextEditingController birthDayYearController =
-      TextEditingController();
-  final TextEditingController birthDayMonthController =
-      TextEditingController();
-  final TextEditingController birthDayDayController =
-      TextEditingController();
-  final TextEditingController locationCountryController =
-      TextEditingController();
-  final TextEditingController locationStateController =
-      TextEditingController();
-  final TextEditingController locationCityController =
-      TextEditingController();
-  final TextEditingController phoneNumberController =
-      TextEditingController();
-
-  String selectedCountryCodes = '+880';
-  String selectedCountryIso = 'BD';
-
   // Skill dropdown state
   String? _selectedProgramId;
   int? _selectedYear;
@@ -63,13 +44,6 @@ class _PersonalInformationScreenState
 
   @override
   void dispose() {
-    birthDayYearController.dispose();
-    birthDayMonthController.dispose();
-    birthDayDayController.dispose();
-    locationCountryController.dispose();
-    locationStateController.dispose();
-    locationCityController.dispose();
-    phoneNumberController.dispose();
     super.dispose();
   }
 
@@ -126,18 +100,17 @@ class _PersonalInformationScreenState
           } catch (_) {}
         }
 
-        // Pre-fill phone number once
-        if (phoneNumber.isNotEmpty &&
-            phoneNumberController.text.isEmpty) {
-          // Strip dial code prefix if present, show local part
-          phoneNumberController.text = phoneNumber;
-          // Detect country from saved number so the flag matches
-          final detected = PhoneUtils.detectCountry(phoneNumber);
-          if (detected != null) {
-            selectedCountryIso = detected.iso;
-            selectedCountryCodes = detected.dialCode;
-          }
-        }
+        // Worked out on every build so the screen shows a new number as
+        // soon as it is saved, without a reload.
+        final phoneCountry = phoneNumber.isEmpty
+            ? null
+            : PhoneUtils.resolveCountry(
+                phoneNumber,
+                savedIso: profile?['phoneCountryIso']?.toString(),
+                locationCountry: country,
+              );
+        final phoneDisplay =
+            PhoneUtils.displayNumber(phoneNumber, phoneCountry?.dialCode);
 
         final programs = _authController.editOptionPrograms;
         final years = _authController.editOptionYears;
@@ -234,45 +207,32 @@ class _PersonalInformationScreenState
                           fontWeight: FontWeight.w600)),
                 ),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    SizedBox(
-                      width: 108.w,
-                      child: CustomTextField(
-                        controller: birthDayDayController..text = day,
-                        hintText: 'Day',
-                        readOnly: true,
-                        hintTextStyle: TextStyle(
-                            color: AppColors.color414141,
-                            fontSize: 14.sp),
+                    Expanded(
+                      child: CustomListTile(
+                        title: day.isEmpty ? 'Day' : day,
+                        backgroundColor: AppColors.colorEDF2F4,
+                        titleColor: AppColors.color414141,
                       ),
                     ),
-                    SizedBox(
-                      width: 108.w,
-                      child: CustomTextField(
-                        controller:
-                            birthDayMonthController..text = month,
-                        hintText: 'Month',
-                        readOnly: true,
-                        hintTextStyle: TextStyle(
-                            color: AppColors.color414141,
-                            fontSize: 14.sp),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: CustomListTile(
+                        title: month.isEmpty ? 'Month' : month,
+                        backgroundColor: AppColors.colorEDF2F4,
+                        titleColor: AppColors.color414141,
                       ),
                     ),
-                    SizedBox(
-                      width: 108.w,
-                      child: CustomTextField(
-                        controller: birthDayYearController..text = year,
-                        hintText: 'Year',
-                        readOnly: true,
-                        hintTextStyle: TextStyle(
-                            color: AppColors.color414141,
-                            fontSize: 14.sp),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: CustomListTile(
+                        title: year.isEmpty ? 'Year' : year,
+                        backgroundColor: AppColors.colorEDF2F4,
+                        titleColor: AppColors.color414141,
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 8.h),
 
                 //============ Email ============
                 Padding(
@@ -297,69 +257,14 @@ class _PersonalInformationScreenState
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600)),
                 ),
-                SizedBox(
-                  height: _getResponsiveHeight(context),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      AspectRatio(
-                        aspectRatio: 2.2,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.fillColor,
-                            border: Border.all(
-                              width: 1.0,
-                              color: AppColors.primaryColor,
-                            ),
-                            borderRadius: BorderRadius.circular(8.0),
-                          ),
-                          child: Row(
-                            mainAxisAlignment:
-                                MainAxisAlignment.center,
-                            children: [
-                              Flexible(
-                                child: CountryCodePicker(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 4.0),
-                                  enabled: false,
-                                  showFlag: true,
-                                  hideMainText: true,
-                                  showFlagDialog: true,
-                                  initialSelection: selectedCountryIso,
-                                  favorite: const ['+880', 'BD'],
-                                  showCountryOnly: false,
-                                  showOnlyCountryWhenClosed: false,
-                                  alignLeft: false,
-                                ),
-                              ),
-                              Container(
-                                padding:
-                                    const EdgeInsets.only(right: 8.0),
-                                child: SvgPicture.asset(
-                                  AppIcons.downArrowIcon,
-                                  width: 16.0,
-                                  height: 16.0,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: CustomTextField(
-                          controller: phoneNumberController,
-                          keyboardType: TextInputType.phone,
-                          hintText: AppStrings.phoneNumberHintText,
-                          readOnly: true,
-                          hintTextStyle: TextStyle(
-                            color: AppColors.color414141,
-                            fontSize: 14.sp,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                // One tile like the other rows: flag + "+1 1234567891".
+                CustomListTile(
+                  title: phoneDisplay,
+                  backgroundColor: AppColors.colorEDF2F4,
+                  titleColor: AppColors.color414141,
+                  prefixIcon: phoneCountry == null
+                      ? null
+                      : _flag(phoneCountry.iso),
                 ),
                 SizedBox(height: 8.h),
 
@@ -371,48 +276,14 @@ class _PersonalInformationScreenState
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600)),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    SizedBox(
-                      width: 108.w,
-                      child: CustomTextField(
-                        controller:
-                            locationCountryController..text = country,
-                        hintText: 'Country',
-                        readOnly: true,
-                        hintTextStyle: TextStyle(
-                            color: AppColors.color414141,
-                            fontSize: 14.sp),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 108.w,
-                      child: CustomTextField(
-                        controller:
-                            locationStateController..text = state,
-                        hintText: 'State',
-                        readOnly: true,
-                        hintTextStyle: TextStyle(
-                            color: AppColors.color414141,
-                            fontSize: 14.sp),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 108.w,
-                      child: CustomTextField(
-                        controller:
-                            locationCityController..text = city,
-                        hintText: 'City',
-                        readOnly: true,
-                        hintTextStyle: TextStyle(
-                            color: AppColors.color414141,
-                            fontSize: 14.sp),
-                      ),
-                    ),
-                  ],
+                // One tile, so long names like "United States" are not cut off.
+                CustomListTile(
+                  title: [city, state, country]
+                      .where((e) => e.toString().trim().isNotEmpty)
+                      .join(', '),
+                  backgroundColor: AppColors.colorEDF2F4,
+                  titleColor: AppColors.color414141,
                 ),
-                SizedBox(height: 8.h),
 
                 //============ Skill ============
                 Padding(
@@ -601,10 +472,16 @@ class _PersonalInformationScreenState
     );
   }
 
-  double _getResponsiveHeight(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    if (screenHeight < 600) return 48.h;
-    if (screenHeight > 800) return 50;
-    return 53.h;
+  Widget _flag(String iso) {
+    final flagUri = CountryCode.fromCountryCode(iso).flagUri;
+    if (flagUri == null) return const SizedBox.shrink();
+    return Image.asset(
+      flagUri,
+      package: 'country_code_picker',
+      width: 28.w,
+      height: 20.w,
+      fit: BoxFit.cover,
+    );
   }
+
 }

@@ -1,5 +1,4 @@
-import 'package:event_sharing/utils/style.dart';
-import 'package:event_sharing/views/base/app_remote_image.dart';
+import 'package:event_sharing/views/screen/MyEvent/widgets/event_list_card.dart';
 import 'package:event_sharing/views/base/custom_text_field.dart';
 import 'package:event_sharing/views/base/pull_to_refresh.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
@@ -7,12 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
-import '../../../../../helpers/event_actions.dart';
 import '../../../../../helpers/route.dart';
 import '../../../../../utils/app_colors.dart';
 import '../../../../../utils/app_icons.dart';
-import '../../../../../utils/app_images.dart';
 import '../../../../../controllers/home_controller.dart';
 import '../../../../../models/event_model.dart';
 
@@ -80,151 +76,7 @@ class _MyTodayEventScreenState extends State<MyTodayEventScreen> {
                       return const ListLoadMoreSkeleton();
                     }
                     final EventModel event = _homeController.todayEvents[index];
-                    String deadline = '';
-                    if (event.schedule?.deadline != null) {
-                      deadline = DateFormat('d-M-yyyy').format(event.schedule!.deadline!);
-                    }
-
-                    return GestureDetector(
-                        onTap: () {
-                          Get.toNamed(AppRoutes.eventDetailsScreen, arguments: event);
-                        },
-                        child: Stack(
-                          children: [
-                            Container(
-                              margin: EdgeInsets.symmetric(vertical: 8.h),
-                              decoration: BoxDecoration(
-                                color: const Color(0xffedf2f4),
-                                border: Border.all(color: AppColors.colorC8D7DE, width: 1.w),
-                                borderRadius: BorderRadius.circular(15.r),
-                              ),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    //=====================> Event Image Section <=========================
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(10.r),
-                                      child: AppRemoteImage(
-                                        url: event.coverImage,
-                                        height: 75.0.h,
-                                        width: 75.0.w,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                    SizedBox(width: 12.w),
-                                    //=====================> Event Details Section <=========================
-                                    Expanded(
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.start,
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(event.eventName ?? '',style: AppStyles.fontSize14(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                          //=====================> Event Info Section <=========================
-                                          Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    Padding(
-                                                      padding: const EdgeInsets.symmetric(vertical: 3.0),
-                                                      child: Row(
-                                                        children: [
-                                                          SvgPicture.asset(AppIcons.dotIconForFamily),
-                                                          SizedBox(width: 4.w),
-                                                          Flexible(child: Text(event.schedule?.eventType ?? 'Onsite Event', style: TextStyle(fontSize: 8.sp, color: AppColors.color414141), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    Padding(
-                                                      padding: const EdgeInsets.symmetric(vertical: 3.0),
-                                                      child: Row(
-                                                        children: [
-                                                          SvgPicture.asset(AppIcons.dotIconForFamily),
-                                                          SizedBox(width: 4.w),
-                                                          Flexible(child: Text(event.location ?? 'Dhaka Bangladesh', style: TextStyle(fontSize: 8.sp, color: AppColors.color414141), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    Padding(
-                                                      padding: const EdgeInsets.symmetric(vertical: 3.0),
-                                                      child: Row(
-                                                        children: [
-                                                          SvgPicture.asset(AppIcons.dotIconForFamily),
-                                                          SizedBox(width: 4.w),
-                                                          Flexible(child: Text('History: 2023-1st winner', style: TextStyle(fontSize: 8.sp, color: AppColors.color808080), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                              Column(
-                                                mainAxisAlignment: MainAxisAlignment.start,
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Padding(
-                                                    padding: const EdgeInsets.symmetric(vertical: 3.0),
-                                                    child: Row(
-                                                      children: [
-                                                        SvgPicture.asset(AppIcons.dotIconForFamily),
-                                                        SizedBox(width: 4.w),
-                                                        Text('Cost: \$${event.schedule?.cost ?? '100'}', style: TextStyle(fontSize: 8.sp, color: AppColors.color414141)),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  Padding(
-                                                    padding: const EdgeInsets.symmetric(vertical: 3.0),
-                                                    child: Row(
-                                                      children: [
-                                                        SvgPicture.asset(AppIcons.dotIconForFamily),
-                                                        SizedBox(width: 4.w),
-                                                        Text('Deadline: ${deadline.isNotEmpty ? deadline : '1-6-2025'}', style: TextStyle(fontSize: 8.sp, color: AppColors.color414141)),
-                                                      ],
-                                                    ),
-                                                  ),
-
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    //=====================> Share Icon <=========================
-                                    GestureDetector(
-                                      onTap: () => openEventInvitationPage(event),
-                                      child: SvgPicture.asset(
-                                        AppIcons.share,
-                                        width: 16.w,
-                                        height: 16.h,
-                                        color: Colors.blueGrey,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            //=====================> Positioned More Icon at Top Right <=========================
-                            Positioned(
-                              bottom: 10,
-                              right: 10,
-                              child: GestureDetector(
-                                onTap: () {},
-                                child: EventMoreMenuButton(
-                                  event: event,
-                                  iconColor: AppColors.greyColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-
-                    );
+                    return EventListCard(event: event);
                   },
                 ),
                 );

@@ -41,7 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String dropdownValue = 'Self';
 
   /// API relationShip value used for fetching.
-  String _selectedRelationShip = 'Self';
+  final String _selectedRelationShip = 'Self';
 
   final List<Color> _memberColors = [
     AppColors.color67AB9F,
@@ -87,12 +87,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _loadFamilyMembersForFilter(),
     ]);
   }
-
-  bool get _hasFamilyMemberFilters =>
-      _familyController.familyMembers.any((m) {
-        final r = (m.relationShip ?? '').trim();
-        return r.isNotEmpty && r != 'Self';
-      });
 
   String _relationDisplayName(String? relation) {
     switch (relation) {
@@ -161,112 +155,13 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: EdgeInsets.symmetric(horizontal: 24.h),
               child: _searchBar(),
             ),
-            // One line: calendar filter, home event filter and the + button.
+            // One line: calendar filter and the + button.
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 24.h),
               child: CalendarWithDropdown(
                 actions: [
-                  // Shrinks (with "…") so the row never overflows.
-                  Flexible(
-                    child: Obx(() {
-                    if (!_hasFamilyMemberFilters) {
-                      return Container(
-                        height: 23.h,
-                        padding: EdgeInsets.symmetric(horizontal: 8.w),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryColor,
-                          borderRadius: BorderRadius.circular(6.r),
-                        ),
-                        // widthFactor: as wide as the text, not the row.
-                        child: Center(
-                          widthFactor: 1,
-                          child: Text(
-                            'Self',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.sp,
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                    return GestureDetector(
-                      onTap: () async {
-                        if (_familyController.familyMembers.isEmpty) {
-                          await _loadFamilyMembersForFilter();
-                        }
-                        if (!mounted) return;
-                        final options = _filterOptions();
-                        final selected = await showMenu<String>(
-                          context: context,
-                          position: const RelativeRect.fromLTRB(100, 100, 0, 0),
-                          items: options.map<PopupMenuEntry<String>>((option) {
-                            final backgroundColor =
-                                _colorForRelation(option.relationShip);
-                            return PopupMenuItem<String>(
-                              value: option.relationShip,
-                              child: Container(
-                                width: double.infinity,
-                                color: backgroundColor,
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 8.w, vertical: 4.h),
-                                child: Text(
-                                  option.label,
-                                  style: TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 12.sp,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        );
-                        if (selected != null) {
-                          final match = options.firstWhere(
-                            (o) => o.relationShip == selected,
-                            orElse: () =>
-                                (label: selected, relationShip: selected),
-                          );
-                          setState(() {
-                            dropdownValue = match.label;
-                            _selectedRelationShip = match.relationShip;
-                          });
-                          _homeController.familyEvents.clear();
-                          _homeController.fetchFamilyEvents(
-                            match.relationShip,
-                            force: true,
-                          );
-                        }
-                      },
-                      child: Container(
-                        height: 23.h,
-                        padding: EdgeInsets.symmetric(horizontal: 6.w),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryColor,
-                          borderRadius: BorderRadius.circular(6.r),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                dropdownValue,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.sp,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
-                            SvgPicture.asset(AppIcons.down_ArrowIcon),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
-                  ),
+                  // Who the event is for is chosen inside the Create form
+                  // (Member), so only the + button sits here.
                   IconButton(
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),

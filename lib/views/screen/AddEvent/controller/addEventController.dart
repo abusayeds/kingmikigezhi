@@ -311,7 +311,30 @@ class Addeventcontroller extends GetxController {
     }
   }
 
+  // Each step keeps its inputs in its own widgets and copies them here on
+  // "Next". Steps register that copy function so every step's input is
+  // collected before submitting, even when the user jumps between steps
+  // with the step indicator instead of pressing "Next".
+  final List<VoidCallback> _stepSavers = [];
+
+  void registerStepSaver(VoidCallback saver) {
+    if (!_stepSavers.contains(saver)) _stepSavers.add(saver);
+  }
+
+  void unregisterStepSaver(VoidCallback saver) => _stepSavers.remove(saver);
+
+  void saveAllSteps() {
+    for (final saver in List<VoidCallback>.of(_stepSavers)) {
+      try {
+        saver();
+      } catch (e) {
+        debugPrint('step saver failed: $e');
+      }
+    }
+  }
+
   Future<void> createEvent() async {
+    saveAllSteps();
     if (!isUserAgreementAccepted.value) {
       showUserAgreementError.value = true;
       activeStepIndex.value = 3;
@@ -398,15 +421,20 @@ class Addeventcontroller extends GetxController {
         "eventName": eventName ?? "",
         "programId": programId ?? "",
         "organizer": organizer ?? "",
-        "eventPortal": eventPortal ?? "",
-        "registrationPortal": registrationPortal ?? "",
-        "description": description ?? "",
+        "eventPortal": eventPortal?.trim() ?? "",
+        "registrationPortal": registrationPortal?.trim() ?? "",
+        "description": description?.trim() ?? "",
         "schedule": jsonEncode(schedule),
         "isSharedToCommunity": isSharedToCommunity.value.toString(),
         "isUserAgreementAccepted": isUserAgreementAccepted.value.toString(),
       };
 
-      if (note != null && note!.isNotEmpty) fields["note"] = note!;
+      // In edit mode always send the note so clearing it is saved too.
+      if (isEditMode.value) {
+        fields["note"] = note?.trim() ?? "";
+      } else if (note != null && note!.trim().isNotEmpty) {
+        fields["note"] = note!.trim();
+      }
 
       // Session fields — must match backend field names exactly:
       // year → "year", sessionFrequency → "session",

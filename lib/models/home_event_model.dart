@@ -27,6 +27,20 @@ class HomeEventModel {
     this.updatedAt,
   });
 
+  static final RegExp _uuid = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+      caseSensitive: false);
+
+  /// Whose event this is: the family member chosen in the Create form
+  /// ([member] holds their userId), otherwise the person who created it.
+  /// Older events stored words like "Family" in [member]; those count as
+  /// the creator's own.
+  String get ownerUserId {
+    final m = (member ?? '').trim();
+    if (_uuid.hasMatch(m)) return m;
+    return (createdById ?? '').trim();
+  }
+
   factory HomeEventModel.fromJson(Map<String, dynamic> json) => HomeEventModel(
     id: json["id"],
     title: json["title"],
@@ -44,9 +58,12 @@ class HomeEventModel {
 
   static DateTime? _parseDateTime(dynamic value) {
     if (value == null) return null;
-    if (value is DateTime) return value;
+    // The API sends UTC ("...Z"); show and group by the phone's local time,
+    // otherwise 3:55 PM shows as 09:55 AM and late events land on the
+    // previous day in the calendar.
+    if (value is DateTime) return value.toLocal();
     if (value is String && value.isNotEmpty) {
-      return DateTime.tryParse(value);
+      return DateTime.tryParse(value)?.toLocal();
     }
     return null;
   }

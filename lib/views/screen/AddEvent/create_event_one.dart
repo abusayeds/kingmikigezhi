@@ -260,7 +260,10 @@ class _CreateEventOneState extends State<CreateEventOne> {
                     ),
                   ),
                 ],
-                onStepReached: (index) => addEventController.activeStepIndex.value = index,
+                onStepReached: (index) {
+                  addEventController.saveAllSteps();
+                  addEventController.activeStepIndex.value = index;
+                },
               ),
             )),
             // Keep all steps mounted (state preserved) but only the active

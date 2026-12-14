@@ -1,3 +1,4 @@
+import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -111,6 +112,7 @@ class _SteponeformState extends State<Steponeform> {
   @override
   void initState() {
     super.initState();
+    addEventController.registerStepSaver(_saveDataToController);
     // Initialize from controller
     _isRepeated = addEventController.isRepeated.value;
     _selectedRepeatOption = addEventController.repeatOption;
@@ -436,6 +438,25 @@ class _SteponeformState extends State<Steponeform> {
     }
   }
 
+  @override
+  void dispose() {
+    addEventController.unregisterStepSaver(_saveDataToController);
+    super.dispose();
+  }
+
+  /// Field title with a red * for fields that must be filled in.
+  Widget _requiredLabel(String text) {
+    return Text.rich(
+      TextSpan(
+        text: text,
+        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+        children: const [
+          TextSpan(text: ' *', style: TextStyle(color: Colors.red)),
+        ],
+      ),
+    );
+  }
+
   void _saveDataToController() {
     addEventController.isRepeated.value = _isRepeated;
     addEventController.repeatOption = _selectedRepeatOption;
@@ -470,8 +491,10 @@ class _SteponeformState extends State<Steponeform> {
               aspectRatio: 16 / 9,
               child: coverImage != null
                   ? Image.memory(coverImage!, fit: BoxFit.cover)
-                  : (addEventController.existingCoverImageUrl != null &&
-                          addEventController.existingCoverImageUrl!.isNotEmpty)
+                  // The default logo cover is not a real photo: offer
+                  // "add image" instead of showing it as the event's photo.
+                  : !isDefaultEventCover(
+                          addEventController.existingCoverImageUrl)
                       ? GestureDetector(
                           onTap: () => _pickImage((img) => setState(() => coverImage = img)),
                           child: AppRemoteImage(
@@ -552,7 +575,7 @@ class _SteponeformState extends State<Steponeform> {
             ),
 
           SizedBox(height: 10.h),
-          Text('Program', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Program'),
           SizedBox(height: 6.h),
           GestureDetector(
             onTap: _isLoadingCategories && _categories.isEmpty
@@ -598,27 +621,27 @@ class _SteponeformState extends State<Steponeform> {
           ),
 
           SizedBox(height: 10.h),
-          Text('Organizer', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Organizer'),
           SizedBox(height: 6.h),
           CustomTextField(controller: organizerController, hintText: 'Type Organizer', height: 50.h),
 
           SizedBox(height: 10.h),
-          Text('Event Name', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Event Name'),
           SizedBox(height: 6.h),
           CustomTextField(controller: eventNameController, hintText: 'Type Event Name', height: 50.h),
 
           SizedBox(height: 10.h),
-          Text('Event Portal', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Event Portal'),
           SizedBox(height: 6.h),
           CustomTextField(controller: eventPortalController, hintText: 'Type Event Portal', height: 50.h),
 
           SizedBox(height: 10.h),
-          Text('Registration Portal', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Registration Portal'),
           SizedBox(height: 6.h),
           CustomTextField(controller: registrationPortalController, hintText: 'Type Registration Portal', height: 50.h),
 
           SizedBox(height: 10.h),
-          Text('Description', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Description'),
           SizedBox(height: 6.h),
           CustomTextField(
             maxLines: 3,

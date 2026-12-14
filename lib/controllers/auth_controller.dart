@@ -562,8 +562,17 @@ class AuthController extends GetxController {
       final response = await apiService.get(ApiConstants.myProfile);
 
       if (response != null && response['success'] == true) {
-        userProfile.value = response['data'];
-        await apiService.saveUserData(response['data']);
+        final data = Map<String, dynamic>.from(response['data'] as Map);
+        // The server only stores the number; keep the flag the user picked
+        // as long as the number is unchanged.
+        final previous = userProfile.value ?? apiService.getSavedUserData();
+        if (previous != null &&
+            previous['phoneCountryIso'] != null &&
+            previous['phoneNumber'] == data['phoneNumber']) {
+          data['phoneCountryIso'] = previous['phoneCountryIso'];
+        }
+        userProfile.value = data;
+        await apiService.saveUserData(data);
       }
 
       isLoading.value = false;
@@ -589,6 +598,7 @@ class AuthController extends GetxController {
     String? accountId,
     String? imagePath,
     List<String>? skills,
+    String? phoneCountryIso,
   }) async {
     try {
       isLoading.value = true;
@@ -686,6 +696,10 @@ class AuthController extends GetxController {
         if (phoneNumber != null && phoneNumber.isNotEmpty) {
           currentProfile['phoneNumber'] = phoneNumber;
         }
+        // Remember the picked flag: "+1" alone cannot tell US from Canada.
+        if (phoneCountryIso != null) {
+          currentProfile['phoneCountryIso'] = phoneCountryIso;
+        }
         if (country != null) currentProfile['country'] = country;
         if (state != null) currentProfile['state'] = state;
         if (city != null) currentProfile['city'] = city;
@@ -700,7 +714,10 @@ class AuthController extends GetxController {
 
         AppFeedback.success(response['message'] ?? "Profile updated successfully!");
 
-        await fetchUserProfile();
+        // The screen already shows the saved values (userProfile above), so
+        // refresh from the server in the background instead of making the
+        // user wait for a second request.
+        fetchUserProfile();
         return true;
       }
 

@@ -2,6 +2,7 @@ import 'package:event_sharing/controllers/auth_controller.dart';
 import 'package:event_sharing/controllers/event_controller.dart';
 import 'package:event_sharing/controllers/family_controller.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
+import 'package:event_sharing/helpers/family_member_options.dart';
 import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/models/event_model.dart';
 import 'package:event_sharing/models/family_model.dart';
@@ -118,64 +119,8 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     }
   }
 
-  String _relationDisplayName(String? relation) {
-    final value = (relation ?? '').trim();
-    switch (value) {
-      case 'Self':
-        return 'Self';
-      case 'Spous':
-        return 'Spouse';
-      case 'ChildStephanie':
-        return 'Child Stephanie';
-      case 'ChildSophia':
-        return 'Child Sophia';
-      case 'Other':
-        return 'Other';
-      default:
-        return value.isEmpty ? 'Member' : value;
-    }
-  }
-
-  /// "Self" (the logged-in user) plus one entry per distinct family member.
-  /// Each option carries the member's userId, so selecting a person loads
-  /// exactly that person's events — correct even when the viewer is in several
-  /// families and a relationship such as "Spouse" maps to more than one person.
-  List<({String label, String userId})> _memberOptions() {
-    final options = <({String label, String userId})>[
-      (label: 'Self', userId: ''),
-    ];
-    final currentUserId = _currentUserId();
-    final seen = <String>{};
-
-    for (final member in _allFamilyMembers) {
-      final uid = member.userId.trim();
-      // Skip the logged-in user themselves (they are already "Self", and in
-      // another family they may appear under a relationship such as "Spouse")
-      // and skip any duplicate person.
-      if (uid.isEmpty ||
-          uid == currentUserId ||
-          (member.relationShip ?? '').trim() == 'Self') {
-        continue;
-      }
-      if (!seen.add(uid)) continue;
-
-      final name = [member.user?.firstName, member.user?.lastName]
-          .whereType<String>()
-          .where((e) => e.trim().isNotEmpty)
-          .join(' ');
-      final relationLabel = _relationDisplayName(member.relationShip);
-      final String label;
-      if (name.isNotEmpty) {
-        label = relationLabel == 'Member'
-            ? name
-            : '$name ($relationLabel)';
-      } else {
-        label = relationLabel;
-      }
-      options.add((label: label, userId: uid));
-    }
-    return options;
-  }
+  List<FamilyMemberOption> _memberOptions() =>
+      familyMemberOptions(_allFamilyMembers);
 
   /// Logged-in user's id, used to keep them out of the family-member list.
   String _currentUserId() {
@@ -365,7 +310,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isSelected
-                            ? _selectedFill.withOpacity(0.85)
+                            ? _selectedFill.withValues(alpha: 0.85)
                             : AppColors.buttonColor,
                       ),
                     ),
@@ -510,8 +455,11 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       for (final event in _eventController.homeEvents) {
         // When a specific family member is selected, only show that person's
         // home events; under "Self" show the logged-in user's own entries.
-        if (_selectedUserId.isNotEmpty &&
-            event.createdById != _selectedUserId) {
+        // Home events belong to the member picked when creating them
+        // (see HomeEventModel.ownerUserId), or to their creator.
+        final target =
+            _selectedUserId.isEmpty ? _currentUserId() : _selectedUserId;
+        if (target.isNotEmpty && event.ownerUserId != target) {
           continue;
         }
         if (event.startsAt != null) {
@@ -653,10 +601,10 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
               weekdayStyle: TextStyle(color: AppColors.colorA4B9DE),
               weekendStyle: TextStyle(color: AppColors.colorA4B9DE),
             ),
-            calendarStyle: CalendarStyle(
+            calendarStyle: const CalendarStyle(
               // Disabled — we draw circles in builders
-              todayDecoration: const BoxDecoration(shape: BoxShape.circle),
-              selectedDecoration: const BoxDecoration(shape: BoxShape.circle),
+              todayDecoration: BoxDecoration(shape: BoxShape.circle),
+              selectedDecoration: BoxDecoration(shape: BoxShape.circle),
               outsideDaysVisible: false,
             ),
             calendarBuilders: CalendarBuilders(

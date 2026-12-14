@@ -1,17 +1,17 @@
+import 'package:event_sharing/views/base/event_cover_image.dart';
+import 'package:event_sharing/helpers/personal_history.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
 import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/models/event_model.dart';
 import 'package:event_sharing/services/api_service.dart';
 import 'package:event_sharing/utils/app_colors.dart';
 import 'package:event_sharing/utils/app_icons.dart';
-import 'package:event_sharing/utils/app_images.dart';
 import 'package:event_sharing/utils/api_constants.dart';
 import 'package:event_sharing/utils/media_url_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import '../../base/app_remote_image.dart';
 import '../../base/custom_text.dart';
 
 class CategoriesSearchAppliedScreen extends StatefulWidget {
@@ -323,12 +323,7 @@ class _CategoriesSearchAppliedScreenState
     double? height,
     double? width,
   }) {
-    return AppRemoteImage(
-      url: url,
-      height: height,
-      width: width,
-      fit: BoxFit.cover,
-    );
+    return EventCoverImage(url: url, height: height, width: width);
   }
 
   @override
@@ -529,8 +524,10 @@ class _CategoriesSearchAppliedScreenState
                                         schedule?.eventType ?? 'Onsite Event'),
                                     _metaRow(
                                         event.location ?? 'Dhaka Bangladesh'),
-                                    _metaRow('History: 2023-1st winner',
-                                        color: AppColors.color808080),
+                                    // Only the user's own record; none = no line.
+                                    if (personalHistoryLabel(event) != null)
+                                      _metaRow(personalHistoryLabel(event)!,
+                                          color: AppColors.color808080),
                                   ],
                                 ),
                                 Column(

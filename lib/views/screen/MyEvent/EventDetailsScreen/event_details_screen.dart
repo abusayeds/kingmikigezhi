@@ -1,3 +1,5 @@
+import 'package:url_launcher/url_launcher.dart';
+import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/controllers/home_controller.dart';
 import 'package:event_sharing/helpers/app_feedback.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
@@ -47,6 +49,21 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   String? _lastUpdatedDisplay;
 
   String? _selectedAge;
+  static const String _allAges = 'All ages';
+
+  /// One entry per distinct group name (duplicate values break the dropdown).
+  List<String> get _ageOptions {
+    final seen = <String>{};
+    return [
+      for (final g in event?.groups ?? const <Group>[])
+        if (seen.add(_groupLabel(g))) _groupLabel(g),
+    ];
+  }
+
+  String _groupLabel(Group g) {
+    final name = (g.name ?? '').trim();
+    return name.isEmpty ? 'Group' : name;
+  }
 
   // ── Editable cost estimate ──
   bool _includeCost = true;
@@ -312,6 +329,37 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     return 'Updated ${readable.join(', ')}';
   }
 
+  static const Color _actionIconColor = Color(0xFF4C7E95);
+  static const Color _verifiedGreen = Color(0xFF2E7D32);
+
+  /// Round icon button used for Edit, Verify and Share so all three share
+  /// one size, background, padding and tap area.
+  Widget _roundAction({
+    required String tooltip,
+    required VoidCallback? onTap,
+    required Widget icon,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.colorEDF2F4,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 32.w,
+            height: 32.w,
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Center(child: icon),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _verifyEvent() async {
     final current = event;
     if (current == null || _isVerifying) return;
@@ -434,7 +482,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     final groups = event!.groups ?? [];
     for (final group in groups) {
       // Only count rounds for the selected group (or all if none selected).
-      if (_selectedAge != null && _selectedAge != (group.name ?? 'Group')) {
+      if (_selectedAge != null && _selectedAge != _groupLabel(group)) {
         continue;
       }
       final rounds = group.rounds ?? [];
@@ -461,6 +509,47 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           : total.toStringAsFixed(2);
       _totalCostController.text = text;
     }
+  }
+
+  /// The signed-in user's own attended events and ranks, newest first.
+  /// Records belong to the event's creator, so other viewers see none.
+  List<PreviousEvent> get _myHistory {
+    if (!_isOwner) return const [];
+    final records = (event?.previousEvents ?? const <PreviousEvent>[])
+        .where((r) => (r.recordName ?? '').trim().isNotEmpty)
+        .toList();
+    records.sort((a, b) {
+      final ad = a.date, bd = b.date;
+      if (ad == null && bd == null) return 0;
+      if (ad == null) return 1;
+      if (bd == null) return -1;
+      return bd.compareTo(ad);
+    });
+    return records;
+  }
+
+  /// Edit history now opens from the contributors line instead of taking
+  /// space at the bottom of the page.
+  void _showEditHistory() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (_) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
+            child: _editHistorySection(),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Point 11: real profile images of everyone who updated or verified this
@@ -724,13 +813,14 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         error = null;
         _initCostSelection(seed);
       });
-      cache?.putEvent(seed);
+      // Don't re-store the seed: it may be a thin list copy and would
+      // replace a full detail entry.
       // Only skip network when cache is fresh AND we already know the creator
       // (otherwise Edit/Delete stay hidden because ownership can't be resolved).
       final ownershipReady = (seed.creator?.id?.isNotEmpty == true) ||
           (seed.creatorId?.isNotEmpty == true);
       if (cache != null &&
-          cache.isFresh(eventId) &&
+          cache.isFreshDetail(eventId) &&
           cached != null &&
           ownershipReady) {
         _loadEditHistory();
@@ -821,10 +911,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   }
 
   Future<void> _openEditAndVerify() async {
-    final result = await Get.toNamed(
-      AppRoutes.createEventOne,
-      arguments: event,
-    );
+    final current = event;
+    if (current == null) return;
+    final result = await openEventEditor(current);
     if (!mounted) return;
     if (result is EventModel) {
       setState(() {
@@ -953,11 +1042,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16.r),
-                    child: AppRemoteImage(
+                    child: EventCoverImage(
                       url: event!.coverImage,
                       height: 180.h,
                       width: 345.w,
-                      fit: BoxFit.cover,
                     ),
                   ),
                 ],
@@ -983,80 +1071,42 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     children: [
                       // Shared community platform: any signed-in user may edit
                       // any event. Only the creator can delete it.
-                      Tooltip(
-                        message: 'Edit event',
-                        child: Container(
-                          width: 32.w,
-                          height: 32.w,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.colorEDF2F4,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: InkWell(
-                              onTap: _openEditAndVerify,
-                              child: Center(
-                                  child: SvgPicture.asset(AppIcons.editIcon)),
-                            ),
-                          ),
-                        ),
+                      _roundAction(
+                        tooltip: 'Edit event',
+                        onTap: _openEditAndVerify,
+                        icon: SvgPicture.asset(AppIcons.editIcon),
                       ),
                       SizedBox(width: 10.w),
                       // Verify: any signed-in user can confirm the event is
-                      // still active and its details are accurate.
-                      Tooltip(
-                        message: _isVerified
-                            ? 'Already verified'
-                            : 'Verify this event',
-                        child: Container(
-                          width: 32.w,
-                          height: 32.w,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _isVerified
-                                ? AppColors.primaryColor
-                                : AppColors.colorEDF2F4,
-                          ),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: _isVerifying ? null : _verifyEvent,
-                            child: Center(
-                              child: _isVerifying
-                                  ? SizedBox(
-                                      width: 16.w,
-                                      height: 16.w,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.primaryColor,
-                                      ),
-                                    )
-                                  : Icon(
-                                      Icons.done,
-                                      size: 18.sp,
-                                      color: _isVerified
-                                          ? Colors.white
-                                          : AppColors.primaryColor,
-                                    ),
-                            ),
-                          ),
-                        ),
+                      // still active and its details are accurate. Same round
+                      // style as Edit; a shield-check ("verified" badge) icon that
+                      // turns green once the event is verified.
+                      _roundAction(
+                        tooltip: _isVerified ? 'Verified' : 'Verify this event',
+                        onTap: _isVerifying ? null : _verifyEvent,
+                        icon: _isVerifying
+                            ? SizedBox(
+                                width: 14.w,
+                                height: 14.w,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.primaryColor,
+                                ),
+                              )
+                            : SvgPicture.asset(
+                                AppIcons.shieldIcon,
+                                colorFilter: ColorFilter.mode(
+                                  _isVerified ? _verifiedGreen : _actionIconColor,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
                       ),
                     ],
                   ),
-                  Container(
-                    width: 32.w,
-                    height: 32.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.colorEDF2F4,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: InkWell(
-                          onTap: _shareEventLink,
-                          child: SvgPicture.asset(AppIcons.share)),
-                    ),
+                  _roundAction(
+                    tooltip: 'Share event',
+                    onTap: _shareEventLink,
+                    icon: SvgPicture.asset(AppIcons.share),
                   ),
                 ],
               ),
@@ -1150,7 +1200,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 textAlign: TextAlign.start,
                 style: AppStyles.fieldContent(color: AppColors.color414141),
               ),
+              // Organizer and portals were saved but never shown here.
+              _textSection('Organizer', event!.organizer),
+              _linkSection('Event Portal', event!.eventPortal),
+              _linkSection('Registration Portal', event!.registrationPortal),
               SizedBox(height: 20.h),
+              if (_ageOptions.isNotEmpty)
               InputDecorator(
                 decoration: InputDecoration(
                   fillColor: AppColors.fillColor,
@@ -1183,16 +1238,22 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                       width: 16.w,
                       color: AppColors.blackColor,
                     ),
-                    items: (event?.groups?.map((g) => g.name ?? 'Group').toList() ?? [])
-                        .map((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    }).toList(),
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: _allAges,
+                        child: Text(_allAges),
+                      ),
+                      ..._ageOptions.map((String value) {
+                        return DropdownMenuItem<String>(
+                          value: value,
+                          child: Text(value),
+                        );
+                      }),
+                    ],
                     onChanged: (String? newValue) {
                       setState(() {
-                        _selectedAge = newValue;
+                        _selectedAge =
+                            newValue == _allAges ? null : newValue;
                         _recalculateTotal();
                       });
                     },
@@ -1204,7 +1265,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 ...event!.groups!
                     .where((group) =>
                         _selectedAge == null ||
-                        _selectedAge == (group.name ?? 'Group'))
+                        _selectedAge == _groupLabel(group))
                     .map((group) {
                   return Padding(
                     padding: EdgeInsets.only(bottom: 12.h),
@@ -1371,8 +1432,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 }),
               SizedBox(height: 8.h),
               // ── Previous Events / History ──────────────────────────
-              if (event!.previousEvents != null &&
-                  event!.previousEvents!.isNotEmpty) ...[
+              // History = only the events and ranks the signed-in user
+              // personally attended (the records they entered on their own
+              // event). With no records, nothing is shown at all.
+              if (_myHistory.isNotEmpty) ...[
                 const Divider(thickness: 1, color: Color(0xFFD0D5D8)),
                 SizedBox(height: 12.h),
                 Text(
@@ -1381,7 +1444,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                       TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
                 ),
                 SizedBox(height: 8.h),
-                ...event!.previousEvents!.map((prev) {
+                ..._myHistory.map((prev) {
                   final yearStr =
                       prev.date != null ? prev.date!.year.toString() : '';
                   final record = prev.recordName ?? '';
@@ -1510,7 +1573,23 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 ],
               ),
               SizedBox(height: 16.h),
-              _contributorsRow(),
+              InkWell(
+                onTap: _showEditHistory,
+                child: _contributorsRow(),
+              ),
+              SizedBox(height: 4.h),
+              GestureDetector(
+                onTap: _showEditHistory,
+                child: Text(
+                  'View edit history',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: AppColors.primaryColor,
+                    decoration: TextDecoration.underline,
+                    decorationColor: AppColors.primaryColor,
+                  ),
+                ),
+              ),
               SizedBox(height: 8.h),
               Text(
                 'Latest active ${_formatDate(event!.updatedAt)}',
@@ -1552,13 +1631,74 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 ),
               ],
               SizedBox(height: 24.h),
-              _editHistorySection(),
             ],
           ),
         ),
       ),
       ),
     );
+  }
+
+  Widget _textSection(String title, String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: 16.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          SizedBox(height: 8.h),
+          Text(text,
+              style: AppStyles.fieldContent(color: AppColors.color414141)),
+        ],
+      ),
+    );
+  }
+
+  /// A saved link (event / registration portal). Tapping opens it in the
+  /// browser; plain text without a scheme gets https:// added.
+  Widget _linkSection(String title, String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: 16.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          SizedBox(height: 8.h),
+          GestureDetector(
+            onTap: () => _openLink(text),
+            child: Text(
+              text,
+              style: AppStyles.fieldContent(color: AppColors.primaryColor)
+                  .copyWith(
+                decoration: TextDecoration.underline,
+                decorationColor: AppColors.primaryColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openLink(String text) async {
+    final withScheme = text.contains('://') ? text : 'https://$text';
+    final uri = Uri.tryParse(withScheme);
+    var opened = false;
+    if (uri != null && uri.host.isNotEmpty) {
+      try {
+        opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {}
+    }
+    if (!opened) {
+      await Clipboard.setData(ClipboardData(text: text));
+      Fluttertoast.showToast(msg: 'Could not open the link. It was copied.');
+    }
   }
 
   Widget _buildInfoRow(String label, String value) {

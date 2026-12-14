@@ -433,6 +433,18 @@ class ApiService {
     _logoutInProgress = false;
   }
 
+  /// The profile saved by [saveUserData], or null.
+  Map<String, dynamic>? getSavedUserData() {
+    final raw = sharedPreferences.getString(ApiConstants.keyUserData);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Get access token
   String? getAccessToken() {
     return sharedPreferences.getString(ApiConstants.keyAccessToken);

@@ -10,6 +10,8 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:get/get.dart';
 import '../../../../controllers/event_controller.dart';
+import '../../../../controllers/family_controller.dart';
+import '../../../../helpers/family_member_options.dart';
 
 
 class HomePageAddBottomSheetWidget extends StatefulWidget {
@@ -44,13 +46,37 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
   final TextEditingController _endsDateCTRL = TextEditingController();
   final TextEditingController _endsTimeCTRL = TextEditingController();
 
-  String? _selectedMember;
+  /// userId of the family member this event is for; '' = Self.
+  String _selectedMemberId = '';
+  List<FamilyMemberOption> _memberOptions = familyMemberOptions(const []);
   String? _selectedRepeat;
-  final List<String> _member = ['Family', 'Member', 'Owner'];
   final List<String> _repeat = ['Never', 'One', 'Two'];
 
   final EventController _eventController = Get.find<EventController>();
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMembers();
+  }
+
+  /// Same people as the calendar filter: Self + every family member.
+  Future<void> _loadMembers() async {
+    final family = Get.find<FamilyController>();
+    if (family.cachedAllMyFamilyMembers.isNotEmpty) {
+      _memberOptions = familyMemberOptions(family.cachedAllMyFamilyMembers);
+    }
+    try {
+      final members = await family.fetchAllMyFamilyMembers();
+      if (!mounted) return;
+      // A failed refresh returns nothing; keep the list already shown.
+      if (members.isEmpty && _memberOptions.length > 1) return;
+      setState(() => _memberOptions = familyMemberOptions(members));
+    } catch (_) {
+      // Keep just "Self".
+    }
+  }
   @override
   Widget build(BuildContext context) {
     double sheetHeight = MediaQuery
@@ -105,7 +131,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: _selectedMember,
+                    value: _selectedMemberId,
                     padding: EdgeInsets.symmetric(vertical: 5.w),
                     dropdownColor: AppColors.fillColor,
                     menuWidth: 240.w,
@@ -114,18 +140,18 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                     icon: SvgPicture.asset(AppIcons.downArrowIcon, width: 16.w, color: AppColors.primaryColor,
                     ),
                     isExpanded: true,
-                    items: _member.map((String value) {
+                    items: _memberOptions.map((option) {
                       return DropdownMenuItem<String>(
-                        value: value,
+                        value: option.userId,
                         child: Text(
-                          value,
+                          option.label,
                           style:   TextStyle(color: Colors.black,fontSize: 14.sp),
                         ),
                       );
                     }).toList(),
                     onChanged: (newValue) {
                       setState(() {
-                        _selectedMember = newValue;
+                        _selectedMemberId = newValue ?? '';
                       });
                     },
                   ),
@@ -337,7 +363,11 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
       final Map<String, dynamic> requestBody = {
         "title": _typeCTRL.text.trim(),
         "location": _locationCTRL.text.trim(),
-        "member": _selectedMember ?? "Self",
+        // userId of the chosen family member, or the creator's own id
+        // for "Self", so the calendar shows it under that person.
+        "member": _selectedMemberId.isNotEmpty
+            ? _selectedMemberId
+            : (currentUserId().isNotEmpty ? currentUserId() : "Self"),
         "startsAt": startDateTimeStr,
         "endsAt": endDateTimeStr,
         "repeatFunction": _selectedRepeat ?? "Never",

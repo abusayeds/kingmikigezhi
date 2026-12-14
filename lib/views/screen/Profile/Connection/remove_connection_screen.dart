@@ -106,12 +106,14 @@ class _AddedConneectionScreenState extends State<AddedConneectionScreen> {
                     itemBuilder: (context, index) {
                       final connection =
                           connectionController.getFilteredConnections()[index];
-                      final requester = connection['requester'];
-                      final firstName = requester['firstName'] ?? 'Unknown';
-                      final lastName = requester['lastName'] ?? '';
+                      // Show the other person, not always the requester
+                      // (the signed-in user may have sent the request).
+                      final peer = connectionController.peerOf(connection);
+                      final firstName = peer['firstName'] ?? 'Unknown';
+                      final lastName = peer['lastName'] ?? '';
                       final fullName = '$firstName $lastName'.trim();
-                      final email = requester['email'] ?? 'N/A';
-                      final username = requester['username'] ?? 'N/A';
+                      final email = peer['email'] ?? 'N/A';
+                      final username = peer['username'] ?? 'N/A';
 
                       return Padding(
                         padding: EdgeInsets.symmetric(

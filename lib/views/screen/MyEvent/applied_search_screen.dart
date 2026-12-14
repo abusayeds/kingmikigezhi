@@ -1,3 +1,5 @@
+import 'package:event_sharing/views/base/event_cover_image.dart';
+import 'package:event_sharing/helpers/personal_history.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
 import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/utils/app_colors.dart';
@@ -13,7 +15,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 
-import '../../base/custom_network_image.dart';
 import 'controller/applied_event_controller.dart';
 
 class AppliedSearchEventListScreen extends StatefulWidget {
@@ -141,11 +142,13 @@ class _AppliedSearchEventListScreenState extends State<AppliedSearchEventListScr
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     //=====================> Event Image Section <=========================
-                                    CustomNetworkImage(
-                                      imageUrl: event.coverImage ?? "",
-                                      height: 75.0.h,
-                                      width: 75.0.w,
+                                    ClipRRect(
                                       borderRadius: BorderRadius.circular(10.r),
+                                      child: EventCoverImage(
+                                        url: event.coverImage,
+                                        height: 75.0.h,
+                                        width: 75.0.w,
+                                      ),
                                     ),
                                     SizedBox(width: 12.w),
                                     //=====================> Event Details Section <=========================
@@ -178,10 +181,12 @@ class _AppliedSearchEventListScreenState extends State<AppliedSearchEventListScr
                                                     _infoRow(
                                                       event.location ?? 'N/A',
                                                     ),
-                                                    _infoRow(
-                                                      'History: N/A',
-                                                      color: AppColors.color808080,
-                                                    ),
+                                                    // Only the user's own record; none = no line.
+                                                    if (personalHistoryLabel(event) != null)
+                                                      _infoRow(
+                                                        personalHistoryLabel(event)!,
+                                                        color: AppColors.color808080,
+                                                      ),
                                                   ],
                                                 ),
                                               ),

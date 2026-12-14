@@ -235,7 +235,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       final phoneNumber = (profile['phoneNumber'] ?? '').toString();
       if (phoneNumber.isNotEmpty) {
-        final detected = PhoneUtils.detectCountry(phoneNumber);
+        final detected = PhoneUtils.resolveCountry(
+          phoneNumber,
+          savedIso: profile['phoneCountryIso']?.toString(),
+          locationCountry: locationCountry,
+        );
         if (detected != null) {
           selectedCountryIso = detected.iso;
           selectedCountryCodes = detected.dialCode;
@@ -254,17 +258,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  /// When the user types or pastes a full number ("+1 123..."), move the
+  /// dial code into the flag box so the number field only holds the local
+  /// part. Keeps the picked flag when the dial code is the same, so typing
+  /// "+1" with the US flag selected does not switch it to Canada.
   void _onPhoneNumberChanged(String value) {
     final detected = PhoneUtils.detectCountry(value);
-    if (detected != null && detected.iso != selectedCountryIso) {
-      setState(() {
+    if (detected == null) return;
+    final sameCode = detected.dialCode == selectedCountryCodes;
+    final local = PhoneUtils.stripDialCode(value, detected.dialCode);
+    setState(() {
+      if (!sameCode) {
         selectedCountryIso = detected.iso;
         selectedCountryCodes = detected.dialCode;
         _countryPickerKey = ValueKey(detected.iso);
-        phoneNumberController.text =
-            PhoneUtils.stripDialCode(value, detected.dialCode);
-      });
-    }
+      }
+      phoneNumberController.value = TextEditingValue(
+        text: local,
+        selection: TextSelection.collapsed(offset: local.length),
+      );
+    });
   }
 
   @override
@@ -844,6 +857,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       accountId: _accountIdController.text.trim(),
       imagePath: selectedIMage?.path,
       skills: skills,
+      phoneCountryIso: fullPhone.isNotEmpty ? selectedCountryIso : null,
     );
 
     // Navigator.pop, not Get.back(): Get.back() closes the open

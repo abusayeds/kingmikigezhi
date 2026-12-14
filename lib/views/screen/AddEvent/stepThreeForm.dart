@@ -164,6 +164,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
   @override
   void initState() {
     super.initState();
+    addeventcontroller.registerStepSaver(_saveDataToController);
     // DO NOT clear tempRounds here — IndexedStack keeps this widget alive,
     // so initState is only called once when the screen first loads.
     // Clearing here would wipe rounds only on first load, not on re-entry.
@@ -180,6 +181,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
     rFinalYearController.dispose();
     rFinalMonthController.dispose();
     rFinalDayController.dispose();
+    addeventcontroller.unregisterStepSaver(_saveDataToController);
     super.dispose();
   }
 

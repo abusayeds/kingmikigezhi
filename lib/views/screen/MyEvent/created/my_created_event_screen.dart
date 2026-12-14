@@ -1,4 +1,4 @@
-import 'package:event_sharing/views/base/app_remote_image.dart';
+import 'package:event_sharing/views/screen/MyEvent/widgets/event_list_card.dart';
 import 'package:event_sharing/views/base/custom_text_field.dart';
 import 'package:event_sharing/views/base/pull_to_refresh.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
@@ -6,9 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 
-import '../../../../../helpers/event_actions.dart';
 import '../../../../../helpers/route.dart';
 import '../../../../../utils/app_colors.dart';
 import '../../../../../utils/app_icons.dart';
@@ -124,144 +122,8 @@ class _MyCreatedEventScreenState extends State<MyCreatedEventScreen> {
     );
   }
 
-  Widget _eventCard(EventModel event) {
-    String deadline = '';
-    if (event.schedule?.deadline != null) {
-      deadline = DateFormat('d-M-yyyy').format(event.schedule!.deadline!);
-    }
-
-    return GestureDetector(
-      onTap: () {
-        Get.toNamed(AppRoutes.eventDetailsScreen, arguments: event);
-      },
-      child: Stack(
-        children: [
-          Container(
-            margin: EdgeInsets.symmetric(vertical: 8.h),
-            decoration: BoxDecoration(
-              color: const Color(0xffedf2f4),
-              border: Border.all(color: AppColors.colorC8D7DE, width: 1.w),
-              borderRadius: BorderRadius.circular(15.r),
-            ),
-            child: Padding(
-              padding:
-                  EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10.r),
-                    child: AppRemoteImage(
-                      url: event.coverImage,
-                      height: 75.0.h,
-                      width: 75.0.w,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(event.eventName ?? '',
-                            style: AppStyles.fontSize14(
-                                fontWeight: FontWeight.w600),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _infoRow(event.schedule?.eventType ??
-                                      'Onsite Event'),
-                                  _infoRow(event.location ?? '—'),
-                                  if (_historyLabel(event) != null)
-                                    _infoRow(_historyLabel(event)!,
-                                        color: AppColors.color808080),
-                                ],
-                              ),
-                            ),
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _infoRow(
-                                    'Cost: \$${event.schedule?.cost ?? '0'}'),
-                                if (deadline.isNotEmpty)
-                                  _infoRow('Deadline: $deadline'),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => openEventInvitationPage(event),
-                    child: SvgPicture.asset(
-                      AppIcons.share,
-                      width: 16.w,
-                      height: 16.h,
-                      color: Colors.blueGrey,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 10,
-            right: 10,
-            child: GestureDetector(
-              onTap: () {},
-              child: EventMoreMenuButton(
-                event: event,
-                iconColor: AppColors.greyColor,
-                forceOwnerActions: true,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Best achievement recorded for this event, when there is one.
-  String? _historyLabel(EventModel event) {
-    final records = event.previousEvents;
-    if (records == null || records.isEmpty) return null;
-    final name = records.first.recordName?.trim();
-    if (name == null || name.isEmpty) return null;
-    return 'History: $name';
-  }
-
-  Widget _infoRow(String text, {Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3.0),
-      child: Row(
-        children: [
-          SvgPicture.asset(AppIcons.dotIconForFamily),
-          SizedBox(width: 4.w),
-          Flexible(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 8.sp,
-                color: color ?? AppColors.color414141,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _eventCard(EventModel event) =>
+      EventListCard(event: event, forceOwnerActions: true);
 
   //============================> Search Bar Section <=================================
   _searchBar() {

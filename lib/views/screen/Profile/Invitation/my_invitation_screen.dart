@@ -125,8 +125,9 @@ class _MyInvitationPageState extends State<MyInvitationPage> {
                     final name =
                         '${peer['firstName'] ?? ''} ${peer['lastName'] ?? ''}'
                             .trim();
-                    final location =
-                        peer['location'] as String? ?? 'Unknown location';
+                    // Same identity line as the Connections screen.
+                    final username = peer['username']?.toString() ?? '';
+                    final location = username.isEmpty ? '' : '@$username';
                     final profilePicture =
                         peer['profilePicture'] as String? ?? '';
 
@@ -163,12 +164,12 @@ class _MyInvitationPageState extends State<MyInvitationPage> {
                                       placeholder: (_, __) =>
                                           Shimmer.fromColors(
                                         baseColor:
-                                            Colors.grey.withOpacity(0.6),
+                                            Colors.grey.withValues(alpha: 0.6),
                                         highlightColor:
-                                            Colors.grey.withOpacity(0.3),
+                                            Colors.grey.withValues(alpha: 0.3),
                                         child: Container(
                                           color:
-                                              Colors.grey.withOpacity(0.6),
+                                              Colors.grey.withValues(alpha: 0.6),
                                         ),
                                       ),
                                       errorWidget: (_, __, ___) =>

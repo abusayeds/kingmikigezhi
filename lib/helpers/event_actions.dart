@@ -330,12 +330,90 @@ Future<void> shareEventViaChannel({
       break;
   }
 
+  await _openSystemShareSheet(message: message, subject: subject);
+}
+
+bool _systemShareOpen = false;
+
+/// Opens the phone's share sheet safely:
+/// - waits for a closing bottom sheet/dialog to finish animating first
+///   (opening the share sheet mid-transition can leave the app stuck);
+/// - ignores repeated taps while a share sheet is already opening;
+/// - gives iPad/tablets the anchor rectangle they require;
+/// - never keeps the app waiting on the share result, because some phones
+///   never report back when the share sheet closes.
+Future<void> _openSystemShareSheet({
+  required String message,
+  required String subject,
+}) async {
+  if (_systemShareOpen) return;
+  _systemShareOpen = true;
   try {
-    await Share.share(message, subject: subject);
+    final ctx = Get.context;
+    final size = ctx != null ? MediaQuery.sizeOf(ctx) : const Size(400, 800);
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    final origin = Rect.fromLTWH(0, 0, size.width, size.height / 2);
+
+    final share = Share.share(
+      message,
+      subject: subject,
+      sharePositionOrigin: origin,
+    );
+    // Release the guard when the sheet closes, or after a short time at the
+    // latest, so a missing callback can never block sharing again.
+    await Future.any<void>([
+      share.then((_) {}),
+      Future<void>.delayed(const Duration(seconds: 2)),
+    ]);
   } catch (_) {
     await Clipboard.setData(ClipboardData(text: message));
-    Fluttertoast.showToast(msg: 'Message copied. Share app not available.');
+    Fluttertoast.showToast(
+        msg: 'Could not open sharing. The invitation was copied instead.');
+  } finally {
+    _systemShareOpen = false;
   }
+}
+
+/// The full event from the detail endpoint. List payloads leave out the
+/// portals, description and note, so editing a list copy would show those
+/// fields empty and the update would fail validation.
+Future<EventModel> fetchFullEvent(EventModel event) async {
+  final id = event.id;
+  if (id == null || id.isEmpty) return event;
+  if (Get.isRegistered<ContentCache>() &&
+      ContentCache.to.isFreshDetail(id)) {
+    return ContentCache.to.getEvent(id) ?? event;
+  }
+  try {
+    final response = await Get.find<ApiService>()
+        .get(ApiConstants.getEventsDetails.replaceAll(':eventId', id));
+    if (response is Map && response['success'] == true && response['data'] is Map) {
+      final full = EventModel.fromJson(
+          Map<String, dynamic>.from(response['data'] as Map));
+      if (Get.isRegistered<ContentCache>()) {
+        ContentCache.to.putEvent(full, isDetail: true);
+      }
+      return full;
+    }
+  } catch (e) {
+    debugPrint('fetchFullEvent failed: $e');
+  }
+  return event;
+}
+
+/// Opens the edit form with the complete event (shows a loader meanwhile).
+Future<dynamic> openEventEditor(EventModel event) async {
+  Get.dialog(
+    const Center(child: CircularProgressIndicator()),
+    barrierDismissible: false,
+  );
+  EventModel full;
+  try {
+    full = await fetchFullEvent(event);
+  } finally {
+    if (Get.isDialogOpen == true) Get.back();
+  }
+  return Get.toNamed(AppRoutes.createEventOne, arguments: full);
 }
 
 Future<void> handleEventMenuAction(String action, EventModel event) async {
@@ -344,7 +422,7 @@ Future<void> handleEventMenuAction(String action, EventModel event) async {
       Get.toNamed(AppRoutes.eventDetailsScreen, arguments: event);
       break;
     case 'edit':
-      await Get.toNamed(AppRoutes.createEventOne, arguments: event);
+      await openEventEditor(event);
       break;
     case 'share':
       openEventInvitationPage(event);

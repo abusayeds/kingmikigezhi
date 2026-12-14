@@ -1,3 +1,4 @@
+import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/controllers/home_controller.dart';
 import 'package:event_sharing/helpers/feed_search_query.dart';
 import 'package:event_sharing/utils/api_constants.dart';
@@ -10,8 +11,6 @@ import 'package:get/get.dart';
 import '../../../helpers/route.dart';
 import '../../../utils/app_colors.dart';
 import '../../../utils/app_icons.dart';
-import '../../../utils/app_images.dart';
-import '../../base/app_remote_image.dart';
 import '../../base/custom_text.dart';
 import '../../base/custom_text_field.dart';
 import '../../base/pull_to_refresh.dart';
@@ -178,19 +177,11 @@ class _SearchEventScreenState extends State<SearchEventScreen> {
                               //=====================> Event Image Section <=========================
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(10.r),
-                                child: event.coverImage != null && event.coverImage!.isNotEmpty
-                                    ? AppRemoteImage(
-                                        url: event.coverImage,
-                                        width: 77.w,
-                                        height: 76.h,
-                                        fit: BoxFit.cover,
-                                      )
-                                    : Image.asset(
-                                        AppImages.logo,
-                                        width: 77.w,
-                                        height: 76.h,
-                                        fit: BoxFit.cover,
-                                      ),
+                                child: EventCoverImage(
+                                  url: event.coverImage,
+                                  width: 77.w,
+                                  height: 76.h,
+                                ),
                               ),
                               SizedBox(width: 16.h),
                               //=====================> Event Title Section <=========================

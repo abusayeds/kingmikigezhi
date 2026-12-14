@@ -27,10 +27,6 @@ class FamilyController extends GetxController {
   bool hasNext = false;
   bool hasPrev = false;
 
-  @override
-  void onInit() {
-    super.onInit();
-  }
 
   Future<void> fetchFamilies({int page = 1, bool showErrorToast = true}) async {
     try {
@@ -76,6 +72,10 @@ class FamilyController extends GetxController {
   ///
   /// Returns a fresh list instead of writing to [families] / [familyMembers],
   /// so it never changes what the Family screens are showing.
+  /// Last result of [fetchAllMyFamilyMembers], so a screen can show the
+  /// family right away (slow networks) and refresh in the background.
+  List<FamilyMemberModel> cachedAllMyFamilyMembers = [];
+
   Future<List<FamilyMemberModel>> fetchAllMyFamilyMembers() async {
     final familyIds = <String>[];
     var page = 1;
@@ -108,7 +108,9 @@ class FamilyController extends GetxController {
       return <FamilyMemberModel>[];
     }));
 
-    return memberLists.expand((members) => members).toList();
+    final all = memberLists.expand((members) => members).toList();
+    cachedAllMyFamilyMembers = all;
+    return all;
   }
 
   Future<void> loadNextPage() async {

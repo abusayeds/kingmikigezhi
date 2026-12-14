@@ -8,6 +8,11 @@ class ContentCache extends GetxService {
   final Map<String, EventModel> _events = {};
   final Map<String, DateTime> _fetchedAt = {};
 
+  /// Events whose cached copy came from the full detail endpoint. List
+  /// payloads leave out fields such as description, note and the portals,
+  /// so only these may skip the detail request.
+  final Set<String> _detailIds = {};
+
   /// How long a cached event is considered fresh (skip network).
   Duration ttl = const Duration(minutes: 8);
 
@@ -22,6 +27,10 @@ class ContentCache extends GetxService {
     if (at == null || !_events.containsKey(id)) return false;
     return DateTime.now().difference(at) < ttl;
   }
+
+  /// Fresh AND a full detail payload (not a thin list copy).
+  bool isFreshDetail(String? id) =>
+      isFresh(id) && id != null && _detailIds.contains(id);
 
   void putEvent(EventModel? event, {bool isDetail = false}) {
     final id = event?.id;
@@ -38,6 +47,11 @@ class ContentCache extends GetxService {
 
     _events[id] = incoming;
     _fetchedAt[id] = DateTime.now();
+    if (isDetail) {
+      _detailIds.add(id);
+    } else {
+      _detailIds.remove(id);
+    }
   }
 
   bool _isRicher(EventModel existing, EventModel incoming) {
@@ -72,10 +86,12 @@ class ContentCache extends GetxService {
     if (id == null || id.isEmpty) return;
     _events.remove(id);
     _fetchedAt.remove(id);
+    _detailIds.remove(id);
   }
 
   void invalidateAll() {
     _events.clear();
     _fetchedAt.clear();
+    _detailIds.clear();
   }
 }

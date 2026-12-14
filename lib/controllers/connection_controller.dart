@@ -1,4 +1,5 @@
 import 'package:event_sharing/helpers/app_feedback.dart';
+import 'package:event_sharing/helpers/family_member_options.dart' as me;
 import 'package:event_sharing/services/api_service.dart';
 import 'package:event_sharing/utils/api_constants.dart';
 import 'package:get/get.dart';
@@ -26,10 +27,6 @@ class ConnectionController extends GetxController {
   RxBool hasMoreConnections = true.obs;
   RxString searchQuery = ''.obs;
 
-  @override
-  void onInit() {
-    super.onInit();
-  }
 
   // Fetch received connection requests
   Future<void> fetchInvitations({bool isRefresh = true}) async {
@@ -172,9 +169,9 @@ class ConnectionController extends GetxController {
         final meta = response['meta'];
 
         if (isRefresh) {
-          connections.assignAll(data);
+          connections.assignAll(_uniquePeers(data));
         } else {
-          connections.addAll(data);
+          connections.assignAll(_uniquePeers([...connections, ...data]));
         }
         connectionTotal.value = meta['total'] ?? 0;
         hasMoreConnections.value = meta['hasNext'] ?? false;
@@ -208,18 +205,47 @@ class ConnectionController extends GetxController {
   }
 
   // Search connections
+  /// The other person in a connection row. The signed-in user can be either
+  /// the requester or the receiver, so never assume it is the requester.
+  Map<String, dynamic> peerOf(dynamic connection) {
+    if (connection is! Map) return const {};
+    final requester = connection['requester'] is Map
+        ? Map<String, dynamic>.from(connection['requester'])
+        : <String, dynamic>{};
+    final receiver = connection['receiver'] is Map
+        ? Map<String, dynamic>.from(connection['receiver'])
+        : <String, dynamic>{};
+    final myId = me.currentUserId();
+    final myIdAsRequester = connection['requesterId']?.toString() ??
+        requester['id']?.toString();
+    if (myId.isNotEmpty && myIdAsRequester == myId) return receiver;
+    if (myId.isNotEmpty) return requester;
+    return requester.isNotEmpty ? requester : receiver;
+  }
+
+  /// Keep one row per person (a pair can have two accepted rows).
+  List<dynamic> _uniquePeers(List<dynamic> rows) {
+    final seen = <String>{};
+    final result = <dynamic>[];
+    for (final row in rows) {
+      final id = peerOf(row)['id']?.toString() ?? '';
+      if (id.isNotEmpty && !seen.add(id)) continue;
+      result.add(row);
+    }
+    return result;
+  }
+
   List<dynamic> getFilteredConnections() {
     if (searchQuery.value.isEmpty) {
       return connections;
     }
     final query = searchQuery.value.toLowerCase();
     return connections.where((connection) {
-      final requester = connection['requester'];
-      final receiver = connection['receiver'];
+      final peer = peerOf(connection);
       final name =
-          '${requester['firstName']} ${requester['lastName']}'.toLowerCase();
-      final username = requester['username'].toLowerCase();
-      final email = requester['email'].toLowerCase();
+          '${peer['firstName'] ?? ''} ${peer['lastName'] ?? ''}'.toLowerCase();
+      final username = (peer['username'] ?? '').toString().toLowerCase();
+      final email = (peer['email'] ?? '').toString().toLowerCase();
 
       return name.contains(query) ||
           username.contains(query) ||

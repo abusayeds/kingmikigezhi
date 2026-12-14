@@ -35,6 +35,9 @@ class SplashController extends GetxController {
         if (isAuthFailure) {
           // ApiService also force-logouts on 401; this covers splash edge cases.
           await apiService.forceLogout(reason: e.toString());
+          // forceLogout skips navigation while on the splash route, so leave
+          // the splash here; otherwise an expired session hangs on the logo.
+          Get.offAllNamed(AppRoutes.signInScreen);
         } else {
           // Network / other errors — still open the app; later API calls
           // will force-logout if the token is actually invalid.

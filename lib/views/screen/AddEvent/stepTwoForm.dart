@@ -42,6 +42,7 @@ class _StepTwoFormState extends State<StepTwoForm> {
   @override
   void initState() {
     super.initState();
+    addEventController.registerStepSaver(_saveDataToController);
     // Initialize with existing data if any.
     // Guard dropdown values: if the API value isn't in the list, keep it null
     // to avoid DropdownButton assertion errors (e.g. "Preliminary").
@@ -72,6 +73,25 @@ class _StepTwoFormState extends State<StepTwoForm> {
     if (value == null) return "";
     if (value == value.roundToDouble()) return value.toInt().toString();
     return value.toString();
+  }
+
+  @override
+  void dispose() {
+    addEventController.unregisterStepSaver(_saveDataToController);
+    super.dispose();
+  }
+
+  /// Field title with a red * for fields that must be filled in.
+  Widget _requiredLabel(String text) {
+    return Text.rich(
+      TextSpan(
+        text: text,
+        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+        children: const [
+          TextSpan(text: ' *', style: TextStyle(color: Colors.red)),
+        ],
+      ),
+    );
   }
 
   void _saveDataToController() {
@@ -107,8 +127,7 @@ class _StepTwoFormState extends State<StepTwoForm> {
             child: Text('Step 2: Details',
                 style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600)),
           ),
-          Text('Competition Level',
-              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Competition Level'),
           SizedBox(height: 6.h),
           _buildDropdown(
             value: _selectedCompetitionLevel,
@@ -117,7 +136,7 @@ class _StepTwoFormState extends State<StepTwoForm> {
             onChanged: (v) => setState(() => _selectedCompetitionLevel = v),
           ),
           SizedBox(height: 10.h),
-          Text('Type', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Type'),
           SizedBox(height: 6.h),
           _buildDropdown(
             value: _selectedType,
@@ -126,8 +145,7 @@ class _StepTwoFormState extends State<StepTwoForm> {
             onChanged: (v) => setState(() => _selectedType = v),
           ),
           SizedBox(height: 10.h),
-          Text('Registration Open',
-              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Registration Open'),
           SizedBox(height: 6.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -159,8 +177,7 @@ class _StepTwoFormState extends State<StepTwoForm> {
           ),
 
           SizedBox(height: 10.h),
-          Text('Deadline',
-              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          _requiredLabel('Deadline'),
           SizedBox(height: 6.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

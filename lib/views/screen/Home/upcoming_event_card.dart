@@ -1,3 +1,4 @@
+import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
 import 'package:event_sharing/views/base/custom_text.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +10,6 @@ import 'package:intl/intl.dart';
 import '../../../models/event_model.dart';
 import '../../../utils/app_colors.dart';
 import '../../../utils/app_icons.dart';
-import '../../base/app_remote_image.dart';
 
 class EventCard extends StatelessWidget {
   final EventModel? eventModel;
@@ -45,11 +45,10 @@ class EventCard extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(24.r),
                     child: SizedBox.expand(
-                      child: AppRemoteImage(
+                      child: EventCoverImage(
                         url: eventModel?.coverImage,
                         width: double.infinity,
                         height: double.infinity,
-                        fit: BoxFit.cover,
                       ),
                     ),
                   ),
