@@ -51,41 +51,56 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
     _loadCountries();
   }
 
-  Country? _matchCountry(List<Country> countries, String? name) {
+  /// Common short names saved on profiles vs. the full names in the bundled
+  /// list (e.g. "United States" vs "United States of America").
+  static const Map<String, String> _countryAliases = {
+    'united states': 'united states of america',
+    'usa': 'united states of america',
+    'us': 'united states of america',
+    'america': 'united states of america',
+    'united kingdom': 'united kingdom of great britain and northern ireland',
+    'uk': 'united kingdom of great britain and northern ireland',
+    'great britain': 'united kingdom of great britain and northern ireland',
+    'south korea': 'republic of korea',
+    'korea': 'republic of korea',
+    'north korea': 'the democratic people‘s republic of korea',
+    'taiwan': 'taiwan(china)',
+  };
+
+  /// Exact name first, then a known alias, then the closest (shortest) name
+  /// that contains the text. Never just the first partial match: that picked
+  /// "United States Virgin Islands" for "United States".
+  T? _bestMatch<T>(List<T> items, String? name, String Function(T) nameOf,
+      {Map<String, String> aliases = const {}}) {
     if (name == null || name.trim().isEmpty) return null;
     final target = name.trim().toLowerCase();
-    return countries.cast<Country?>().firstWhere(
-          (c) => c!.name.toLowerCase() == target,
-          orElse: () => countries.cast<Country?>().firstWhere(
-                (c) => c!.name.toLowerCase().contains(target),
-                orElse: () => null,
-              ),
-        );
+    for (final item in items) {
+      if (nameOf(item).toLowerCase() == target) return item;
+    }
+    final alias = aliases[target];
+    if (alias != null) {
+      for (final item in items) {
+        if (nameOf(item).toLowerCase() == alias) return item;
+      }
+    }
+    T? best;
+    for (final item in items) {
+      final n = nameOf(item).toLowerCase();
+      if (!n.contains(target)) continue;
+      if (best == null || n.length < nameOf(best).length) best = item;
+    }
+    return best;
   }
 
-  CityState? _matchState(List<CityState> states, String? name) {
-    if (name == null || name.trim().isEmpty) return null;
-    final target = name.trim().toLowerCase();
-    return states.cast<CityState?>().firstWhere(
-          (s) => s!.name.toLowerCase() == target,
-          orElse: () => states.cast<CityState?>().firstWhere(
-                (s) => s!.name.toLowerCase().contains(target),
-                orElse: () => null,
-              ),
-        );
-  }
+  Country? _matchCountry(List<Country> countries, String? name) =>
+      _bestMatch<Country>(countries, name, (c) => c.name,
+          aliases: _countryAliases);
 
-  City? _matchCity(List<City> cities, String? name) {
-    if (name == null || name.trim().isEmpty) return null;
-    final target = name.trim().toLowerCase();
-    return cities.cast<City?>().firstWhere(
-          (c) => c!.name.toLowerCase() == target,
-          orElse: () => cities.cast<City?>().firstWhere(
-                (c) => c!.name.toLowerCase().contains(target),
-                orElse: () => null,
-              ),
-        );
-  }
+  CityState? _matchState(List<CityState> states, String? name) =>
+      _bestMatch<CityState>(states, name, (s) => s.name);
+
+  City? _matchCity(List<City> cities, String? name) =>
+      _bestMatch<City>(cities, name, (c) => c.name);
 
   Future<void> _loadCountries() async {
     final countries = await _geo.getCountries();

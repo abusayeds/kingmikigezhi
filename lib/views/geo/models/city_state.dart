@@ -19,10 +19,22 @@ class CityState {
     return CityState(
       id: json['id'] as int,
       countryId: json['countryId'] as int,
-      name: json['name'] as String,
+      name: _readableName(json['name'] as String),
       iso2: json['iso2'] as String,
       area: json['area'] as String,
     );
+  }
+
+  /// The bundled list has US states in capitals ("CALIFORNIA"); show and
+  /// save them as "California" like every other state.
+  static String _readableName(String raw) {
+    final hasLetters = RegExp('[A-Za-z]').hasMatch(raw);
+    if (!hasLetters || raw != raw.toUpperCase()) return raw;
+    return raw
+        .toLowerCase()
+        .split(' ')
+        .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
+        .join(' ');
   }
 
   Map<String, dynamic> toJson() => {
