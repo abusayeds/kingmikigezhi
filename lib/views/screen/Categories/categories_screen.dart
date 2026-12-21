@@ -10,10 +10,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
-import '../../base/app_remote_image.dart';
 import '../../base/bottom_menu..dart';
 import '../../base/custom_text.dart';
 import '../../base/skeletons.dart';
+import 'category_tile.dart';
 import 'search_applied_screen.dart';
 
 class CategoriesScreen extends StatefulWidget {
@@ -213,58 +213,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           final imageUrl = MediaUrlUtils.resolve(category['imageUrl']) ??
               MediaUrlUtils.fromMap(category);
 
-          return GestureDetector(
+          return CategoryTile(
+            name: name,
+            imageUrl: imageUrl,
             onTap: () => _navigateToSearchScreen(category),
-            child: Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
-              ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16.r),
-                      child: AppRemoteImage(
-                        url: imageUrl,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.only(
-                          bottomLeft: Radius.circular(16.r),
-                          bottomRight: Radius.circular(16.r),
-                        ),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withOpacity(0.7),
-                          ],
-                        ),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 8.h,
-                        ),
-                        child: CustomText(
-                          text: name,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           );
         },
       ),

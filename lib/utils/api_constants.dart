@@ -1,7 +1,7 @@
 class ApiConstants {
 // Production API. Dev tunnel: https://sabbir2001.ssh.bd
-  // static const String baseUrl = 'https://sabbir2001.ssh.bd';
-  static const String baseUrl = 'https://api.daiwabuyi.com';
+ static const String baseUrl = 'https://sabbir2001.ssh.bd';
+//   static const String baseUrl = 'https://api.daiwabuyi.com';
   static const String apiUrl = '$baseUrl/api/v1';
   //Refresh Token
   static const String refreshToken = '$apiUrl/auth/refresh';
@@ -29,14 +29,8 @@ class ApiConstants {
   static const String deleteAccount = '$apiUrl/users/me';
   static const String getSkills = '$apiUrl/users/edit-options';
 
-
-
   //Get User
   static const String getUserProfile = '$apiUrl/users/:userId';
-
-
-
-
   // Family
   static const String createFamily = '$apiUrl/families';
   static const String myFamilies = '$apiUrl/families';
@@ -111,6 +105,8 @@ class ApiConstants {
   // than one person.
   static String familyEventsByMember(String userId) =>
       '$apiUrl/events/feed/by-family-member?userId=${Uri.encodeQueryComponent(userId)}';
+  /// Year of the first event of the viewer's family (calendar year list).
+  static const String familyFirstEventYear = '$apiUrl/events/feed/family-first-year';
   static const String getActiveEvents = '$apiUrl/events/feed/active';
   static const String getUpcomingEvents = '$apiUrl/events/feed/upcoming';
   static const String getHistoryEvents = '$apiUrl/events/feed/history';

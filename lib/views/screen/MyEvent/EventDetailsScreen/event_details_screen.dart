@@ -15,7 +15,6 @@ import 'package:event_sharing/utils/app_strings.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/app_remote_image.dart';
 import 'package:event_sharing/views/base/custom_button.dart';
-import 'package:event_sharing/views/base/custom_text.dart';
 import 'package:event_sharing/views/base/pull_to_refresh.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
 import 'package:event_sharing/views/screen/MyEvent/controller/applied_event_controller.dart';
@@ -48,21 +47,53 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   /// Shown under "Created at" — uses last update date (updatedAt).
   String? _lastUpdatedDisplay;
 
-  String? _selectedAge;
-  static const String _allAges = 'All ages';
+  /// Group shown in the group dropdown; the first group by default. Only the
+  /// selected group's rounds are listed and counted in the estimate.
+  int _selectedGroupIndex = 0;
 
-  /// One entry per distinct group name (duplicate values break the dropdown).
-  List<String> get _ageOptions {
-    final seen = <String>{};
-    return [
-      for (final g in event?.groups ?? const <Group>[])
-        if (seen.add(_groupLabel(g))) _groupLabel(g),
-    ];
+  List<Group> get _groups => event?.groups ?? const <Group>[];
+
+  Group? get _selectedGroup {
+    final groups = _groups;
+    if (groups.isEmpty) return null;
+    return groups[_selectedGroupIndex.clamp(0, groups.length - 1)];
   }
 
+  static const Map<String, String> _conditionLabels = {
+    'Equal': 'Equal',
+    'UpTo': 'Up to',
+    'DownTo': 'Down to',
+    'Greater': 'Greater than',
+    'GreaterAndEqual': 'Greater and equal',
+    'Lower': 'Less than',
+    'LowerAndEqual': 'Less and equal',
+  };
+
+  /// Criteria summary: "All", "Age: 6-12", "Class: Class A"; older groups
+  /// without a preset label read "Age Up to 15".
+  String _groupSummary(Group g) {
+    final criteria = (g.criteria ?? '').trim();
+    if (criteria.isEmpty || criteria == 'Default') {
+      return g.valueLabel?.trim() == 'All' ? 'All' : '';
+    }
+    final label = g.valueLabel?.trim() ?? '';
+    if (label.isNotEmpty) return '$criteria: $label';
+    return [criteria, _conditionLabels[g.condition] ?? '', g.value ?? '']
+        .where((part) => part.trim().isNotEmpty)
+        .join(' ');
+  }
+
+  /// Dropdown text: the group's name, followed by its criteria in brackets
+  /// when the name does not already say it ("Junior Group (Age Up to 15)").
   String _groupLabel(Group g) {
     final name = (g.name ?? '').trim();
-    return name.isEmpty ? 'Group' : name;
+    final summary = _groupSummary(g);
+    if (name.isEmpty) return summary.isEmpty ? 'Group' : summary;
+    if (summary.isEmpty ||
+        name.toLowerCase().contains(summary.toLowerCase())) {
+      return name;
+    }
+    return '$name ($summary)';
   }
 
   // ── Editable cost estimate ──
@@ -479,12 +510,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       total += _parseMoney(event!.schedule?.lateFee);
     }
 
-    final groups = event!.groups ?? [];
-    for (final group in groups) {
-      // Only count rounds for the selected group (or all if none selected).
-      if (_selectedAge != null && _selectedAge != _groupLabel(group)) {
-        continue;
-      }
+    final selected = _selectedGroup;
+    for (final group in [if (selected != null) selected]) {
+      // Only the rounds of the group picked in the dropdown are counted.
       final rounds = group.rounds ?? [];
       for (var i = 0; i < rounds.length; i++) {
         final round = rounds[i];
@@ -552,60 +580,109 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     );
   }
 
-  /// Point 11: real profile images of everyone who updated or verified this
-  /// event, read from the edit history.
+  /// Real profile images of everyone who updated or verified this event,
+  /// read from the edit history. The avatars fill the line up to the "..."
+  /// button at its end, which opens the edit history.
   Widget _contributorsRow() {
     final people = _contributors;
-    final shown = people.take(5).toList();
-    final extra = people.length - shown.length;
+    final avatarRadius = 20.r;
+    final step = 28.w;
+    final moreButton = Material(
+      color: AppColors.colorEDF2F4,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: _showEditHistory,
+        child: Tooltip(
+          message: 'View edit history',
+          child: SizedBox(
+            width: 2 * avatarRadius,
+            height: 2 * avatarRadius,
+            child: Icon(Icons.more_horiz_rounded,
+                size: 22.sp, color: AppColors.primaryColor),
+          ),
+        ),
+      ),
+    );
+
+    final title = Text(
+      people.isEmpty
+          ? 'No one has contributed or verified this event yet'
+          : 'Already contributed or verified by (${people.length}) '
+              '${people.length == 1 ? 'user' : 'users'}',
+      style: TextStyle(fontSize: 12.sp, color: AppColors.color414141),
+    );
+
+    if (people.isEmpty) {
+      return Row(
+        children: [
+          Expanded(child: title),
+          SizedBox(width: 8.w),
+          moreButton,
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          people.isEmpty
-              ? 'No one has contributed or verified this event yet'
-              : 'Already contributed or verified by (${people.length}) '
-                  '${people.length == 1 ? 'user' : 'users'}',
-          style: TextStyle(fontSize: 12.sp, color: AppColors.color414141),
-        ),
-        if (shown.isNotEmpty) ...[
-          SizedBox(height: 10.h),
-          SizedBox(
-            height: 44.h,
-            child: Stack(
-              children: [
-                for (var i = 0; i < shown.length; i++)
-                  Positioned(
-                    left: i * 28.w,
-                    child: Tooltip(
-                      message: _editorName(shown[i]),
-                      child: _profileAvatar(
-                        rawUrl: shown[i]['profilePicture']?.toString(),
-                        radius: 20.r,
-                      ),
-                    ),
-                  ),
-                if (extra > 0)
-                  Positioned(
-                    left: shown.length * 28.w,
-                    child: CircleAvatar(
-                      radius: 20.r,
-                      backgroundColor: AppColors.colorEDF2F4,
-                      child: Text(
-                        '+$extra',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: AppColors.color414141,
-                          fontWeight: FontWeight.w600,
+        title,
+        SizedBox(height: 10.h),
+        LayoutBuilder(builder: (context, constraints) {
+          // Room for the avatars: the whole line minus the "..." button.
+          final room = constraints.maxWidth - 2 * avatarRadius - 8.w;
+          final fit = room < 2 * avatarRadius
+              ? 1
+              : ((room - 2 * avatarRadius) / step).floor() + 1;
+          // When not everyone fits, the last slot shows "+N".
+          final showCount =
+              people.length <= fit ? people.length : (fit - 1).clamp(0, fit);
+          final extra = people.length - showCount;
+          final slots = showCount + (extra > 0 ? 1 : 0);
+
+          return Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 2 * avatarRadius + 4.h,
+                  child: Stack(
+                    children: [
+                      for (var i = 0; i < showCount; i++)
+                        Positioned(
+                          left: i * step,
+                          child: Tooltip(
+                            message: _editorName(people[i]),
+                            child: _profileAvatar(
+                              rawUrl: people[i]['profilePicture']?.toString(),
+                              radius: avatarRadius,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                      if (extra > 0)
+                        Positioned(
+                          left: (slots - 1) * step,
+                          child: CircleAvatar(
+                            radius: avatarRadius,
+                            backgroundColor: AppColors.colorEDF2F4,
+                            child: Text(
+                              '+$extra',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: AppColors.color414141,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-        ],
+                ),
+              ),
+              SizedBox(width: 8.w),
+              moreButton,
+            ],
+          );
+        }),
       ],
     );
   }
@@ -1046,23 +1123,44 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                       url: event!.coverImage,
                       height: 180.h,
                       width: 345.w,
+                      borderRadius: 16.r,
                     ),
                   ),
                 ],
               ),
               SizedBox(height: 16.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(event!.eventName ?? 'Unknown Event',
-                      style: AppStyles.headTitle().copyWith(
-                        fontSize: 15.sp,
-                        decoration: TextDecoration.underline,
-                        decorationColor: Colors.black,
-                        decorationThickness: 1.0,
-                      )),
-                ],
-              ),
+              // The event name is the link to the event portal (when one is
+              // saved); tapping it opens the portal in the browser.
+              Builder(builder: (_) {
+                final portal = event!.eventPortal?.trim() ?? '';
+                final hasPortal = portal.isNotEmpty;
+                final color =
+                    hasPortal ? AppColors.primaryColor : Colors.black;
+                return GestureDetector(
+                  onTap: hasPortal ? () => _openLink(portal) : null,
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: event!.eventName ?? 'Unknown Event'),
+                      if (hasPortal)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 6.w),
+                            child: Icon(Icons.open_in_new_rounded,
+                                size: 16.sp, color: color),
+                          ),
+                        ),
+                    ]),
+                    style: AppStyles.headTitle().copyWith(
+                      fontSize: 15.sp,
+                      color: color,
+                      decoration: TextDecoration.underline,
+                      decorationColor: color,
+                      decorationThickness: 1.0,
+                    ),
+                  ),
+                );
+              }),
               SizedBox(height: 16.h),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1200,12 +1298,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 textAlign: TextAlign.start,
                 style: AppStyles.fieldContent(color: AppColors.color414141),
               ),
-              // Organizer and portals were saved but never shown here.
-              _textSection('Organizer', event!.organizer),
-              _linkSection('Event Portal', event!.eventPortal),
+              // Organizer is already shown at the bottom (Created By) and the
+              // event portal opens from the event name, so only the
+              // registration portal is listed here.
               _linkSection('Registration Portal', event!.registrationPortal),
               SizedBox(height: 20.h),
-              if (_ageOptions.isNotEmpty)
+              if (_groups.isNotEmpty)
               InputDecorator(
                 decoration: InputDecoration(
                   fillColor: AppColors.fillColor,
@@ -1224,36 +1322,33 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
                 ),
                 child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
+                  child: DropdownButton<int>(
                     padding: EdgeInsets.symmetric(vertical: 5.h),
                     iconDisabledColor: AppColors.primaryColor,
                     iconEnabledColor: AppColors.primaryColor,
                     isExpanded: true,
-                    value: _selectedAge,
-                    style: AppStyles.fontSize18(
-                        color: AppColors.blackColor, fontWeight: FontWeight.w500),
-                    hint: CustomText(text: 'Select Ages', fontsize: 13.sp),
+                    value: _selectedGroupIndex.clamp(0, _groups.length - 1),
+                    style: AppStyles.fontSize14(
+                        color: AppColors.primaryColor, fontWeight: FontWeight.w600),
                     icon: SvgPicture.asset(
                       AppIcons.downArrowIcon,
                       width: 16.w,
                       color: AppColors.blackColor,
                     ),
                     items: [
-                      const DropdownMenuItem<String>(
-                        value: _allAges,
-                        child: Text(_allAges),
-                      ),
-                      ..._ageOptions.map((String value) {
-                        return DropdownMenuItem<String>(
-                          value: value,
-                          child: Text(value),
-                        );
-                      }),
+                      for (var i = 0; i < _groups.length; i++)
+                        DropdownMenuItem<int>(
+                          value: i,
+                          child: Text(
+                            _groupLabel(_groups[i]),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                     ],
-                    onChanged: (String? newValue) {
+                    onChanged: (int? index) {
+                      if (index == null) return;
                       setState(() {
-                        _selectedAge =
-                            newValue == _allAges ? null : newValue;
+                        _selectedGroupIndex = index;
                         _recalculateTotal();
                       });
                     },
@@ -1261,28 +1356,19 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 ),
               ),
               SizedBox(height: 16.h),
-              if (event?.groups != null)
-                ...event!.groups!
-                    .where((group) =>
-                        _selectedAge == null ||
-                        _selectedAge == _groupLabel(group))
-                    .map((group) {
+              if (_selectedGroup != null)
+                ...[_selectedGroup!].map((group) {
                   return Padding(
                     padding: EdgeInsets.only(bottom: 12.h),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          group.displayValue.isEmpty
-                              ? (group.name ?? 'Group')
-                              : '${group.name ?? 'Group'} (Value: ${group.displayValue})',
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryColor,
+                        if ((group.rounds ?? const []).isEmpty)
+                          Text(
+                            'No rounds in this group yet',
+                            style: TextStyle(
+                                fontSize: 12.sp, color: AppColors.color808080),
                           ),
-                        ),
-                        SizedBox(height: 10.h),
                         if (group.rounds != null)
                           ...group.rounds!.asMap().entries.map((entry) {
                             final roundIndex = entry.key;
@@ -1573,23 +1659,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 ],
               ),
               SizedBox(height: 16.h),
-              InkWell(
-                onTap: _showEditHistory,
-                child: _contributorsRow(),
-              ),
-              SizedBox(height: 4.h),
-              GestureDetector(
-                onTap: _showEditHistory,
-                child: Text(
-                  'View edit history',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: AppColors.primaryColor,
-                    decoration: TextDecoration.underline,
-                    decorationColor: AppColors.primaryColor,
-                  ),
-                ),
-              ),
+              _contributorsRow(),
               SizedBox(height: 8.h),
               Text(
                 'Latest active ${_formatDate(event!.updatedAt)}',
@@ -1639,25 +1709,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     );
   }
 
-  Widget _textSection(String title, String? value) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: EdgeInsets.only(top: 16.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title,
-              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
-          SizedBox(height: 8.h),
-          Text(text,
-              style: AppStyles.fieldContent(color: AppColors.color414141)),
-        ],
-      ),
-    );
-  }
-
-  /// A saved link (event / registration portal). Tapping opens it in the
+  /// A saved link (registration portal). Tapping opens it in the
   /// browser; plain text without a scheme gets https:// added.
   Widget _linkSection(String title, String? value) {
     final text = value?.trim() ?? '';

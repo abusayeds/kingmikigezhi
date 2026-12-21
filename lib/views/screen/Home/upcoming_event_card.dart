@@ -49,6 +49,7 @@ class EventCard extends StatelessWidget {
                         url: eventModel?.coverImage,
                         width: double.infinity,
                         height: double.infinity,
+                        borderRadius: 24.r,
                       ),
                     ),
                   ),

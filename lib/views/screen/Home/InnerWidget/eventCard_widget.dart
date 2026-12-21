@@ -19,7 +19,11 @@ class EventCardWidget extends StatelessWidget {
   final Color backgroundColor;
   final EventModel? eventModel;
 
+  /// Card width; defaults to 90% of the screen width.
+  final double? width;
+
   const EventCardWidget({
+    this.width,
     super.key,
     this.eventTitle,
     this.imagePath,
@@ -45,7 +49,7 @@ class EventCardWidget extends StatelessWidget {
     String displayHistory = history ?? '';
 
     return Container(
-      width: MediaQuery.of(context).size.width * 0.9,
+      width: width ?? MediaQuery.of(context).size.width * 0.9,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(16.r),
@@ -62,6 +66,7 @@ class EventCardWidget extends StatelessWidget {
                     url: eventModel?.coverImage,
                     width: 125.w,
                     height: 125.h,
+                    borderRadius: 16.r,
                   ),
                 ),
                 SizedBox(width: 12.w),

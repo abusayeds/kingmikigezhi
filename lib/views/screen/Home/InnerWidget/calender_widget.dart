@@ -1,7 +1,6 @@
 import 'package:event_sharing/controllers/auth_controller.dart';
 import 'package:event_sharing/controllers/event_controller.dart';
 import 'package:event_sharing/controllers/family_controller.dart';
-import 'package:event_sharing/helpers/event_actions.dart';
 import 'package:event_sharing/helpers/family_member_options.dart';
 import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/models/event_model.dart';
@@ -9,6 +8,10 @@ import 'package:event_sharing/models/family_model.dart';
 import 'package:event_sharing/models/home_event_model.dart';
 import 'package:event_sharing/utils/app_colors.dart';
 import 'package:event_sharing/utils/app_icons.dart';
+import 'package:event_sharing/services/api_service.dart';
+import 'package:event_sharing/utils/api_constants.dart';
+import 'package:event_sharing/views/base/event_cover_image.dart';
+import 'package:event_sharing/views/screen/Home/InnerWidget/eventCard_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -52,8 +55,26 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
 
   late int _selectedMonthIndex;
   late int _selectedYear;
-  final List<int> _years =
-      List<int>.generate(2030 - 2020 + 1, (i) => 2020 + i);
+
+  /// Year of the family's first event (from the API); null until loaded or
+  /// when the family has no events yet.
+  int? _firstEventYear;
+
+  /// Year list: from the family's first event to the current year + 10.
+  int get _firstYear {
+    final now = DateTime.now().year;
+    final first = _firstEventYear ?? now;
+    return first < now ? first : now;
+  }
+
+  int get _lastYear => DateTime.now().year + 10;
+
+  List<int> get _years =>
+      List<int>.generate(_lastYear - _firstYear + 1, (i) => _firstYear + i);
+
+  /// Which of the selected date's events is on screen.
+  int _pagerIndex = 0;
+  final PageController _pageController = PageController();
 
   Map<DateTime, List<HomeEventModel>> _eventsMap = {};
   Map<DateTime, List<EventModel>> _feedEventsMap = {};
@@ -84,6 +105,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     _eventController.fetchHomeEvents();
     _eventController.fetchCalendarEvents(userId: _selectedUserId);
     _loadFamilyMembers();
+    _loadFirstEventYear();
     // Right after login the first request can fail before the session is
     // ready; reload whenever the app's family list changes (the home screen
     // and Family screens refresh it), so the filter catches up.
@@ -96,7 +118,24 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
   @override
   void dispose() {
     _familiesWorker?.dispose();
+    _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadFirstEventYear() async {
+    try {
+      final response =
+          await Get.find<ApiService>().get(ApiConstants.familyFirstEventYear);
+      int? year;
+      if (response is Map && response['success'] == true) {
+        final data = response['data'];
+        if (data is Map) year = int.tryParse((data['firstYear'] ?? '').toString());
+      }
+      if (!mounted || year == null) return;
+      setState(() => _firstEventYear = year);
+    } catch (_) {
+      // Falls back to the current year.
+    }
   }
 
   /// The filter lists the members of every family the user belongs to. With no
@@ -244,6 +283,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       _selectedYear = year;
       _focusedDay = DateTime(year, month, day);
       _selectedDay = DateTime(year, month, day);
+      _resetPager();
     });
   }
 
@@ -322,129 +362,153 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     );
   }
 
-  Widget _buildSelectedEventsList(List<Object> selectedEvents) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 12.h),
-        Text(
-          'Events on ${DateFormat('d MMM yyyy').format(_selectedDay!)}',
-          style: GoogleFonts.poppins(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            color: AppColors.color20353F,
-          ),
-        ),
-        SizedBox(height: 8.h),
-        ...selectedEvents.map((event) {
-          if (event is EventModel) {
-            return _eventTile(
-              title: event.eventName ?? 'Event',
-              subtitle: event.location,
-              onTap: () {
-                if (event.id != null && event.id!.isNotEmpty) {
-                  Get.toNamed(
-                    AppRoutes.eventDetailsScreen,
-                    arguments: event.id,
-                  );
-                }
-              },
-              trailing: EventMoreMenuButton(
-                event: event,
-                iconColor: AppColors.primaryColor,
-                iconSize: 22,
-              ),
-            );
-          }
-          if (event is HomeEventModel) {
-            final timeLabel = [
-              if (event.startsAt != null)
-                DateFormat('hh:mm a').format(event.startsAt!),
-              if (event.endsAt != null)
-                DateFormat('hh:mm a').format(event.endsAt!),
-            ].join(' - ');
-            return _eventTile(
-              title: event.title ?? 'Home event',
-              subtitle: [
-                if (event.location != null && event.location!.isNotEmpty)
-                  event.location!,
-                if (timeLabel.isNotEmpty) timeLabel,
-              ].join(' · '),
-              trailing: Icon(
-                Icons.more_horiz,
-                color: AppColors.primaryColor,
-                size: 20.sp,
-              ),
-            );
-          }
-          return _eventTile(title: 'Event');
-        }),
-      ],
-    );
-  }
-
-  Widget _eventTile({
-    required String title,
-    String? subtitle,
-    VoidCallback? onTap,
-    Widget? trailing,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8.r),
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.only(bottom: 8.h),
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: AppColors.colorEDF2F4,
-          borderRadius: BorderRadius.circular(8.r),
-          border: Border.all(color: AppColors.primaryColor, width: 1),
-        ),
-        child: Row(
+  /// Events of the selected date, one card at a time. Translucent arrows on
+  /// the sides move between them when the date has more than one event.
+  Widget _selectedDayPager(List<Object> events) {
+    final index = _pagerIndex.clamp(0, events.length - 1);
+    return Padding(
+      padding: EdgeInsets.only(top: 12.h),
+      child: SizedBox(
+        height: 160.h,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Container(
-              width: 8.w,
-              height: 8.w,
-              decoration: BoxDecoration(
-                color: AppColors.primaryColor,
-                shape: BoxShape.circle,
-              ),
+            PageView.builder(
+              controller: _pageController,
+              itemCount: events.length,
+              onPageChanged: (i) => setState(() => _pagerIndex = i),
+              itemBuilder: (context, i) => _dayEventCard(events[i]),
             ),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (subtitle != null && subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.sp,
-                        color: AppColors.color414141,
-                      ),
-                    ),
-                ],
+            if (events.length > 1 && index > 0)
+              Positioned(
+                left: 4.w,
+                child: _pagerArrow(
+                  icon: Icons.chevron_left_rounded,
+                  onTap: () => _goToPage(index - 1),
+                ),
               ),
-            ),
-            trailing ??
-                (onTap != null
-                    ? Icon(
-                        Icons.chevron_right,
-                        color: AppColors.primaryColor,
-                        size: 20.sp,
-                      )
-                    : const SizedBox.shrink()),
+            if (events.length > 1 && index < events.length - 1)
+              Positioned(
+                right: 4.w,
+                child: _pagerArrow(
+                  icon: Icons.chevron_right_rounded,
+                  onTap: () => _goToPage(index + 1),
+                ),
+              ),
           ],
         ),
       ),
+    );
+  }
+
+  void _goToPage(int page) {
+    if (!_pageController.hasClients) return;
+    _pageController.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
+
+  /// Back to the first event whenever another date is shown.
+  void _resetPager() {
+    _pagerIndex = 0;
+    if (_pageController.hasClients) _pageController.jumpToPage(0);
+  }
+
+  Widget _pagerArrow({required IconData icon, required VoidCallback onTap}) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.28),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(4.w),
+          child: Icon(icon, color: Colors.white.withValues(alpha: 0.9), size: 26.sp),
+        ),
+      ),
+    );
+  }
+
+  Widget _dayEventCard(Object event) {
+    if (event is EventModel) {
+      return GestureDetector(
+        onTap: () => Get.toNamed(AppRoutes.eventDetailsScreen, arguments: event),
+        child: EventCardWidget(
+          eventModel: event,
+          width: double.infinity,
+          backgroundColor: AppColors.color67AB9F,
+        ),
+      );
+    }
+    final home = event as HomeEventModel;
+    final time = [
+      if (home.startsAt != null) DateFormat('hh:mm a').format(home.startsAt!),
+      if (home.endsAt != null) DateFormat('hh:mm a').format(home.endsAt!),
+    ].join(' - ');
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: const Color(0xffAAAFAE),
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16.r),
+            child: EventCoverImage(
+              url: null,
+              width: 125.w,
+              height: 125.h,
+              borderRadius: 16.r,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  home.title ?? 'Home event',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
+                ),
+                SizedBox(height: 12.h),
+                if ((home.location ?? '').isNotEmpty) _homeInfo(home.location!),
+                if (time.isNotEmpty) ...[
+                  SizedBox(height: 8.h),
+                  _homeInfo(time),
+                ],
+                if ((home.note ?? '').isNotEmpty) ...[
+                  SizedBox(height: 8.h),
+                  _homeInfo(home.note!),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _homeInfo(String text) {
+    return Row(
+      children: [
+        SvgPicture.asset(AppIcons.dotIconForFamily),
+        SizedBox(width: 10.w),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 10.sp, color: Colors.black),
+          ),
+        ),
+      ],
     );
   }
 
@@ -575,8 +639,8 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
             ],
           ),
           TableCalendar(
-            firstDay: DateTime.utc(2020, 1, 1),
-            lastDay: DateTime.utc(2030, 12, 31),
+            firstDay: DateTime.utc(_firstYear, 1, 1),
+            lastDay: DateTime.utc(_lastYear, 12, 31),
             focusedDay: _focusedDay,
             calendarFormat: _calendarFormat,
             startingDayOfWeek: StartingDayOfWeek.monday,
@@ -590,6 +654,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
             },
             onDaySelected: (selectedDay, focusedDay) {
               setState(() {
+                if (!isSameDay(_selectedDay, selectedDay)) _resetPager();
                 _selectedDay = selectedDay;
                 _focusedDay = focusedDay;
                 _selectedMonthIndex = focusedDay.month;
@@ -631,9 +696,9 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
               },
             ),
           ),
-          // Show events under calendar only when the tapped date has events
+          // The selected date's events, only when it has any.
           if (_selectedDay != null && hasEventsOnSelected)
-            _buildSelectedEventsList(selectedEvents),
+            _selectedDayPager(selectedEvents),
         ],
       );
     });

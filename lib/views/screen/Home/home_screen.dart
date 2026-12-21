@@ -3,14 +3,12 @@ import 'package:event_sharing/controllers/family_controller.dart';
 import 'package:event_sharing/controllers/home_controller.dart';
 import 'package:event_sharing/controllers/notification_controller.dart';
 import 'package:event_sharing/helpers/route.dart';
-import 'package:event_sharing/models/family_model.dart';
 import 'package:event_sharing/utils/app_colors.dart';
 import 'package:event_sharing/utils/style.dart';
 
 import 'package:event_sharing/views/base/pull_to_refresh.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
 import 'package:event_sharing/views/screen/Home/InnerWidget/calender_widget.dart';
-import 'package:event_sharing/views/screen/Home/InnerWidget/eventCard_widget.dart';
 import 'package:event_sharing/views/screen/Home/InnerWidget/home_app_bar.dart';
 import 'package:event_sharing/views/screen/Home/addBottomSheet/addBottomSheet.dart';
 import 'package:flutter/material.dart';
@@ -37,28 +35,11 @@ class _HomeScreenState extends State<HomeScreen> {
       Get.find<NotificationController>();
   final TextEditingController _searchController = TextEditingController();
 
-  /// Display label shown on the filter chip.
-  String dropdownValue = 'Self';
-
-  /// API relationShip value used for fetching.
-  final String _selectedRelationShip = 'Self';
-
-  final List<Color> _memberColors = [
-    AppColors.color67AB9F,
-    AppColors.colorE5CCFF,
-    AppColors.colorCCFFE6,
-    AppColors.colorFFF2CC,
-    const Color(0xffAAAFAE),
-    const Color(0xffC8D7DE),
-  ];
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _authController.fetchUserProfile();
-      _homeController.fetchTodayEvents();
-      _homeController.fetchFamilyEvents('Self');
       _homeController.fetchUpcomingEvents();
       _notificationController.getNotifications();
       _loadFamilyMembersForFilter();
@@ -80,62 +61,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _onRefresh() async {
     await Future.wait([
       _authController.fetchUserProfile(),
-      _homeController.fetchTodayEvents(force: true),
-      _homeController.fetchFamilyEvents(_selectedRelationShip, force: true),
       _homeController.fetchUpcomingEvents(force: true),
       _notificationController.getNotifications(force: true),
       _loadFamilyMembersForFilter(),
     ]);
-  }
-
-  String _relationDisplayName(String? relation) {
-    switch (relation) {
-      case 'Spous':
-        return 'Spouse';
-      case 'ChildStephanie':
-        return 'Child Stephanie';
-      case 'ChildSophia':
-        return 'Child Sophia';
-      case 'Self':
-        return 'Self';
-      case 'Other':
-        return 'Other';
-      default:
-        return relation?.isNotEmpty == true ? relation! : 'Member';
-    }
-  }
-
-  String _memberLabel(FamilyMemberModel member) {
-    final name = [
-      member.user?.firstName,
-      member.user?.lastName,
-    ].whereType<String>().where((e) => e.trim().isNotEmpty).join(' ');
-    final relation = _relationDisplayName(member.relationShip);
-    if (name.isNotEmpty) return '$name ($relation)';
-    return relation;
-  }
-
-  List<({String label, String relationShip})> _filterOptions() {
-    final options = <({String label, String relationShip})>[
-      (label: 'Self', relationShip: 'Self'),
-    ];
-    final seen = <String>{'Self'};
-    for (final member in _familyController.familyMembers) {
-      final relation = (member.relationShip ?? '').trim();
-      if (relation.isEmpty || relation == 'Self') continue;
-      final key = relation.isNotEmpty ? relation : member.userId;
-      if (seen.contains(key)) continue;
-      seen.add(key);
-      options.add((label: _memberLabel(member), relationShip: relation));
-    }
-    return options;
-  }
-
-  Color _colorForRelation(String relation) {
-    final options = _filterOptions();
-    final index = options.indexWhere((o) => o.relationShip == relation);
-    if (index < 0) return const Color(0xffAAAFAE);
-    return _memberColors[index % _memberColors.length];
   }
 
   @override
@@ -172,45 +101,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-            ),
-            SizedBox(height: 16.h),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6.h),
-              child: SizedBox(
-                height: 160.h,
-                child: Obx(() {
-                  if (_homeController.isLoadingToday.value &&
-                      _homeController.todayEvents.isEmpty) {
-                    return ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: 4,
-                      itemBuilder: (_, __) => const EventChipSkeleton(),
-                    );
-                  }
-                  if (_homeController.todayEvents.isEmpty) {
-                    return const Center(child: Text("No events today"));
-                  }
-                  return ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _homeController.todayEvents.length,
-                    itemBuilder: (context, index) {
-                      final event = _homeController.todayEvents[index];
-                      return Padding(
-                        padding: EdgeInsets.only(right: 8.w),
-                        child: EventCardWidget(
-                          eventModel: event,
-                          backgroundColor: const Color(0xffAAAFAE),
-                        ),
-                      );
-                    },
-                  );
-                }),
-              ),
-            ),
-            SizedBox(height: 16.h),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6.h),
-              child: _pianoList(),
             ),
             SizedBox(height: 16.h),
             Padding(
@@ -366,39 +256,4 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _pianoList() {
-    final selectedColor = _colorForRelation(_selectedRelationShip);
-
-    return SizedBox(
-      width: MediaQuery.of(context).size.width,
-      height: 180.h,
-      child: Obx(() {
-        if (_homeController.isLoadingFamily.value &&
-            _homeController.familyEvents.isEmpty) {
-          return ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: 4,
-            itemBuilder: (_, __) => const EventChipSkeleton(),
-          );
-        }
-        if (_homeController.familyEvents.isEmpty) {
-          return const Center(child: Text("No events found"));
-        }
-        return ListView.builder(
-          scrollDirection: Axis.horizontal,
-          itemCount: _homeController.familyEvents.length,
-          itemBuilder: (context, index) {
-            final event = _homeController.familyEvents[index];
-            return Padding(
-              padding: EdgeInsets.only(right: 8.w),
-              child: EventCardWidget(
-                eventModel: event,
-                backgroundColor: selectedColor,
-              ),
-            );
-          },
-        );
-      }),
-    );
-  }
 }

@@ -19,97 +19,51 @@ class StepThreeForm extends StatefulWidget {
   State<StepThreeForm> createState() => _StepThreeFormState();
 }
 
-/// One entry in the "Criteria" dropdown: a criteria type plus, for banded
-/// criteria, the preset label that goes with it.
-class _CriteriaOption {
-  /// API `GroupCriteria` value: Default | Age | UTR | Level | Class.
-  final String criteria;
-
-  /// Preset band label, e.g. "6-12", "1.0-4.0", "Class A". Null for Default.
-  final String? label;
-
-  /// Numeric bounds, set for Age bands so age filtering keeps working.
-  final int? min;
-  final int? max;
-
-  /// Name shown for a label-less option instead of [criteria] ("All").
-  final String? title;
-
-  const _CriteriaOption(this.criteria, this.label,
-      {this.min, this.max, this.title});
-
-  /// Stable id used as the DropdownMenuItem value.
-  String get id => title ?? (label == null ? criteria : '$criteria|$label');
-
-  String get display =>
-      title ?? (label == null ? criteria : '$criteria  $label');
-
-  /// Stored in EventGroup.valueLabel: the band label, or "All".
-  String? get storedLabel => label ?? title;
-
-  /// Group name for label-less options: "All" or "Default".
-  String get plainName => title ?? criteria;
-
-  bool get isLabelBased =>
-      criteria == 'UTR' || criteria == 'Level' || criteria == 'Class';
-
-  bool get isAge => criteria == 'Age';
-
-  bool get isDefault => criteria == 'Default';
-}
-
 class _StepThreeFormState extends State<StepThreeForm> {
-  /// Criteria presets, exactly as specified by the client.
-  static const List<_CriteriaOption> _criteriaOptions = [
-    // "All" is open to everyone; stored as Default with the label "All".
-    _CriteriaOption('Default', null, title: 'All'),
-    _CriteriaOption('Default', null),
+  /// Criteria and their values, exactly as specified by the client.
+  /// "All" is open to everyone and is stored as criteria Default with the
+  /// label "All"; every other criteria stores the picked value as its label.
+  static const Map<String, List<String>> _valuesByCriteria = {
+    'All': ['Default'],
+    'Age': ['6-12', '13-19', '20+'],
+    'UTR': ['1.0-4.0', '4.1-8.0', '8.1-12', '12.1-16'],
+    'Level': ['Beginner', 'Intermediate', 'Advanced I', 'Advanced II'],
+    'Class': [
+      'Senior master',
+      'National master',
+      'Expert',
+      'Class A',
+      'Class B',
+      'Class C',
+      'Class D',
+      'Class E',
+      'Class F',
+      'Class G',
+      'Class H',
+      'Class I',
+      'Class J',
+    ],
+  };
 
-    _CriteriaOption('Age', '6-12', min: 6, max: 12),
-    _CriteriaOption('Age', '13-19', min: 13, max: 19),
-    _CriteriaOption('Age', '20+', min: 20, max: 120),
+  /// Lower age bound of each Age value, stored as the group's number so
+  /// age-based event filtering keeps working.
+  static const Map<String, int> _ageMin = {'6-12': 6, '13-19': 13, '20+': 20};
 
-    _CriteriaOption('UTR', '1.0-4.0'),
-    _CriteriaOption('UTR', '4.1-8.0'),
-    _CriteriaOption('UTR', '8.1-12'),
-    _CriteriaOption('UTR', '12.1-16'),
-
-    _CriteriaOption('Level', 'Begineer'),
-    _CriteriaOption('Level', 'Intermediate'),
-    _CriteriaOption('Level', 'Advanced I'),
-    _CriteriaOption('Level', 'Advanced II'),
-
-    _CriteriaOption('Class', 'Senior master'),
-    _CriteriaOption('Class', 'National master'),
-    _CriteriaOption('Class', 'Expert'),
-    _CriteriaOption('Class', 'Class A'),
-    _CriteriaOption('Class', 'Class B'),
-    _CriteriaOption('Class', 'Class C'),
-    _CriteriaOption('Class', 'Class D'),
-    _CriteriaOption('Class', 'Class E'),
-    _CriteriaOption('Class', 'Class F'),
-    _CriteriaOption('Class', 'Class G'),
-    _CriteriaOption('Class', 'Class H'),
-    _CriteriaOption('Class', 'Class I'),
-    _CriteriaOption('Class', 'Class J'),
-  ];
-
-  /// Condition dropdown, in the order the client listed them.
-  static const List<MapEntry<String, String>> _conditionOptions = [
-    MapEntry('Default', 'Default'),
-    MapEntry('Equal', 'Equal'),
-    MapEntry('UpTo', 'Up to'),
-    MapEntry('Greater', 'Greater than'),
-    MapEntry('GreaterAndEqual', 'Greater and equal'),
-    MapEntry('Lower', 'Less than'),
-    MapEntry('LowerAndEqual', 'Less and equal'),
-  ];
+  /// Labels for conditions saved by older app versions.
+  static const Map<String, String> _conditionLabels = {
+    'Equal': 'Equal',
+    'UpTo': 'Up to',
+    'DownTo': 'Down to',
+    'Greater': 'Greater than',
+    'GreaterAndEqual': 'Greater and equal',
+    'Lower': 'Less than',
+    'LowerAndEqual': 'Less and equal',
+  };
 
   final List<String> roundTypeList = ['Preliminary', 'SemiFinal', 'Final'];
   final List<String> yesNoList = ['Yes', 'No'];
 
   // Controllers for Round
-  final TextEditingController groupValueController = TextEditingController();
   final TextEditingController roundDateController = TextEditingController();
   final TextEditingController roundTimeController = TextEditingController();
   final TextEditingController roundCostController = TextEditingController();
@@ -121,45 +75,13 @@ class _StepThreeFormState extends State<StepThreeForm> {
 
   final Addeventcontroller addeventcontroller = Get.find<Addeventcontroller>();
 
-  /// Selected criteria option id (see [_CriteriaOption.id]).
-  String? _selectedCriteriaId;
+  /// Selected criteria: All | Age | UTR | Level | Class.
+  String? _selectedCriteria;
 
-  /// Selected condition — already an API `RoundCondition` value.
-  String? _selectedCondition;
+  /// Selected value of [_selectedCriteria], e.g. "6-12" or "Class A".
+  String? _selectedValue;
   String? _selectedRoundType;
   String? _selectedHasFinalDeadline;
-
-  _CriteriaOption? get _selectedCriteriaOption {
-    final id = _selectedCriteriaId;
-    if (id == null) return null;
-    for (final option in _criteriaOptions) {
-      if (option.id == id) return option;
-    }
-    return null;
-  }
-
-  /// Legacy UI labels still map to the API enums so edit-prefill keeps working.
-  String _mapConditionToApi(String condition) {
-    switch (condition) {
-      case 'Greater Than':
-        return 'Greater';
-      case 'Greater And Equal':
-        return 'GreaterAndEqual';
-      case 'Less Than':
-        return 'Lower';
-      case 'Less And Equal':
-        return 'LowerAndEqual';
-      default:
-        return condition;
-    }
-  }
-
-
-  num? _parseGroupValue(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return null;
-    return num.tryParse(trimmed);
-  }
 
   @override
   void initState() {
@@ -172,7 +94,6 @@ class _StepThreeFormState extends State<StepThreeForm> {
 
   @override
   void dispose() {
-    groupValueController.dispose();
     roundDateController.dispose();
     roundTimeController.dispose();
     roundCostController.dispose();
@@ -185,237 +106,211 @@ class _StepThreeFormState extends State<StepThreeForm> {
     super.dispose();
   }
 
-  void _saveDataToController() {
-    // If the user added rounds but never pressed "Add" on the group,
-    // auto-save them into a group so data isn't lost on Next.
-    if (addeventcontroller.tempRounds.isNotEmpty) {
-      final option = _selectedCriteriaOption ??
-          const _CriteriaOption('Age', '6-12', min: 6, max: 12);
-      final condition = _mapConditionToApi(_selectedCondition ?? 'UpTo');
-      final conditionLabel = _conditionLabel(condition);
-
-      num? value;
-      if (option.isAge) {
-        value = _parseGroupValue(groupValueController.text) ?? option.min ?? 0;
-      }
-
-      final generatedName = option.isDefault
-          ? option.plainName
-          : (option.isAge
-              ? '${option.criteria} $conditionLabel $value'
-              : '${option.criteria} $conditionLabel ${option.label}');
-
-      // Deep-copy before clearing
-      final snapshotRounds = addeventcontroller.tempRounds
-          .map((r) => Map<String, dynamic>.from(r))
-          .toList();
-
-      addeventcontroller.addGroup(
-        generatedName,
-        option.criteria,
-        condition,
-        value,
-        snapshotRounds,
-        valueLabel: option.storedLabel,
-      );
-      addeventcontroller.clearTempRounds();
-      setState(() {
-        _selectedCriteriaId = null;
-        _selectedCondition = null;
-        groupValueController.clear();
-      });
-    }
-  }
-
-  /// A number is only meaningful for Age groups. UTR / Level / Class carry a
-  /// preset label, and Default carries neither.
-  bool get _needsNumericValue => _selectedCriteriaOption?.isAge ?? false;
-
-  Widget _buildCriteriaDropdown() {
-    // Grouped by criteria type, with the type shown as a non-selectable header.
-    final items = <DropdownMenuItem<String>>[];
-    String? lastCriteria;
-
-    for (final option in _criteriaOptions) {
-      if (option.label != null && option.criteria != lastCriteria) {
-        lastCriteria = option.criteria;
-      }
-      items.add(
-        DropdownMenuItem<String>(
-          value: option.id,
-          child: Row(
-            children: [
-              if (option.label != null)
-                Container(
-                  margin: EdgeInsets.only(right: 6.w),
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.colorEDF2F4,
-                    borderRadius: BorderRadius.circular(4.r),
-                  ),
-                  child: Text(
-                    option.criteria,
-                    style: TextStyle(
-                      fontSize: 9.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryColor,
-                    ),
-                  ),
-                ),
-              Flexible(
-                child: Text(
-                  option.label ?? option.display,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.sp),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      height: 48.5.h,
-      padding: EdgeInsets.symmetric(horizontal: 12.w),
-      decoration: BoxDecoration(
-        color: AppColors.colorEDF2F4,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.borderColor, width: 1.w),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: _selectedCriteriaId,
-          hint: Text('Criteria',
-              style: TextStyle(
-                  fontSize: 13.sp, color: AppColors.color414141)),
-          icon: Icon(Icons.keyboard_arrow_down,
-              size: 20.sp, color: AppColors.primaryColor),
-          menuMaxHeight: 320.h,
-          items: items,
-          onChanged: (id) {
-            setState(() {
-              _selectedCriteriaId = id;
-              final option = _selectedCriteriaOption;
-              // Prefill the number from the Age band so the group is valid
-              // straight away; the user can still change it.
-              if (option != null && option.isAge && option.min != null) {
-                groupValueController.text = option.min.toString();
-              } else {
-                groupValueController.clear();
-              }
-            });
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildConditionDropdown() {
-    return Container(
-      height: 48.5.h,
-      padding: EdgeInsets.symmetric(horizontal: 12.w),
-      decoration: BoxDecoration(
-        color: AppColors.colorEDF2F4,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.borderColor, width: 1.w),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: _selectedCondition,
-          hint: Text('Condition',
-              style: TextStyle(
-                  fontSize: 13.sp, color: AppColors.color414141)),
-          icon: Icon(Icons.keyboard_arrow_down,
-              size: 20.sp, color: AppColors.primaryColor),
-          menuMaxHeight: 320.h,
-          items: _conditionOptions
-              .map((entry) => DropdownMenuItem<String>(
-                    value: entry.key,
-                    child: Text(entry.value,
-                        style: TextStyle(fontSize: 12.sp)),
-                  ))
-              .toList(),
-          onChanged: (v) => setState(() => _selectedCondition = v),
-        ),
-      ),
-    );
-  }
-
-  /// "Age  Up to  15" / "Class  Equal  Class A" / "Default"
-  String _groupSummary(Map<String, dynamic> group) {
-    final criteria = group['criteria']?.toString() ?? '';
-    if (criteria == 'Default') {
-      return group['valueLabel']?.toString() == 'All' ? 'All' : 'Default';
-    }
-
-    final condition = _conditionLabel(group['condition']?.toString() ?? '');
-    final label = group['valueLabel']?.toString().trim();
-    final value = (label != null && label.isNotEmpty)
-        ? label
-        : (group['value']?.toString() ?? '');
-
-    return [criteria, condition, value]
-        .where((part) => part.trim().isNotEmpty)
-        .join('  ');
-  }
-
-  String _conditionLabel(String apiValue) {
-    for (final entry in _conditionOptions) {
-      if (entry.key == apiValue) return entry.value;
-    }
-    return apiValue;
-  }
-
-  void _addGroup() {
-    final option = _selectedCriteriaOption;
-    if (option == null || _selectedCondition == null) {
-      AppFeedback.validation('Choose a criteria and a condition.');
-      return;
-    }
-
-    num? parsedValue;
-    if (option.isAge) {
-      parsedValue = _parseGroupValue(groupValueController.text);
-      if (parsedValue == null) {
-        AppFeedback.validation('Enter an age value for this group.');
-        return;
-      }
-    }
-
-    // Rounds are optional: a group can be saved on its own and rounds added
-    // to it later.
-    final apiCondition = _mapConditionToApi(_selectedCondition!);
-    final conditionLabel = _conditionLabel(apiCondition);
-    final generatedName = option.isDefault
-        ? option.plainName
-        : (option.isAge
-            ? '${option.criteria} $conditionLabel $parsedValue'
-            : '${option.criteria} $conditionLabel ${option.label}');
-
-    // Snapshot the rounds NOW (deep copy) before anything is cleared.
+  /// Saves a group from [criteria] and [value] with a snapshot of the rounds
+  /// added so far, then resets the form.
+  void _storeGroup(String criteria, String value) {
+    final isAll = criteria == 'All';
+    // Deep-copy before clearing
     final snapshotRounds = addeventcontroller.tempRounds
         .map((r) => Map<String, dynamic>.from(r))
         .toList();
 
     addeventcontroller.addGroup(
-      generatedName,
-      option.criteria,
-      apiCondition,
-      parsedValue,
+      isAll ? 'All' : '$criteria: $value',
+      isAll ? 'Default' : criteria,
+      isAll ? 'Default' : 'Equal',
+      criteria == 'Age' ? _ageMin[value] : null,
       snapshotRounds,
-      valueLabel: option.label,
+      valueLabel: isAll ? 'All' : value,
     );
-
     addeventcontroller.clearTempRounds();
     setState(() {
-      _selectedCriteriaId = null;
-      _selectedCondition = null;
-      groupValueController.clear();
+      _selectedCriteria = null;
+      _selectedValue = null;
     });
+  }
+
+  void _saveDataToController() {
+    // If the user added rounds but never pressed "Add" on the group,
+    // auto-save them into a group so data isn't lost on Next.
+    if (addeventcontroller.tempRounds.isNotEmpty) {
+      final criteria = _selectedCriteria ?? 'All';
+      final value = _selectedValue ?? _valuesByCriteria[criteria]!.first;
+      _storeGroup(criteria, value);
+    }
+  }
+
+  Widget _dropdownBox({
+    required String hint,
+    required String? value,
+    required List<String> items,
+    required ValueChanged<String?>? onChanged,
+  }) {
+    return Container(
+      height: 48.5.h,
+      padding: EdgeInsets.symmetric(horizontal: 12.w),
+      decoration: BoxDecoration(
+        color: AppColors.colorEDF2F4,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: AppColors.borderColor, width: 1.w),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          isExpanded: true,
+          value: value,
+          hint: Text(hint,
+              style: TextStyle(fontSize: 13.sp, color: AppColors.color414141)),
+          icon: Icon(Icons.keyboard_arrow_down,
+              size: 20.sp, color: AppColors.primaryColor),
+          menuMaxHeight: 320.h,
+          items: items
+              .map((item) => DropdownMenuItem<String>(
+                    value: item,
+                    child: Text(item,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.sp)),
+                  ))
+              .toList(),
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+
+  /// Criteria summary: "All", "Age: 6-12", "Class: Class A". Groups saved by
+  /// older versions without a preset label read "Age Up to 18".
+  String _groupSummary(Map<String, dynamic> group) {
+    final criteria = group['criteria']?.toString() ?? '';
+    if (criteria == 'Default' || criteria.isEmpty) {
+      return group['valueLabel']?.toString() == 'All' ? 'All' : 'Default';
+    }
+    final label = group['valueLabel']?.toString().trim() ?? '';
+    if (label.isNotEmpty) return '$criteria: $label';
+    final condition = _conditionLabels[group['condition']?.toString()] ?? '';
+    return [criteria, condition, group['value']?.toString() ?? '']
+        .where((part) => part.trim().isNotEmpty)
+        .join(' ');
+  }
+
+  /// The group's own name in bold; its criteria follow in grey when the name
+  /// does not already say it (e.g. "Junior Group  Age Up to 15").
+  Widget _groupHeading(Map<String, dynamic> group) {
+    final summary = _groupSummary(group);
+    final name = group['name']?.toString().trim() ?? '';
+    final showSummary = name.isNotEmpty &&
+        name.toLowerCase() != summary.toLowerCase() &&
+        !name.toLowerCase().contains(summary.toLowerCase());
+    return Text.rich(
+      TextSpan(children: [
+        TextSpan(text: name.isEmpty ? summary : name),
+        if (showSummary)
+          TextSpan(
+            text: '   $summary',
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w400,
+              color: AppColors.color808080,
+            ),
+          ),
+      ]),
+      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+    );
+  }
+
+  void _addGroup() {
+    if (_selectedCriteria == null || _selectedValue == null) {
+      AppFeedback.validation('Choose a criteria and a value.');
+      return;
+    }
+    // Rounds are optional: a group can be saved on its own.
+    _storeGroup(_selectedCriteria!, _selectedValue!);
+  }
+
+  /// "Preliminary · 23-12-2026 · $50"
+  String _roundLine(Map round) {
+    final parsed = DateTime.tryParse(round['deadline']?.toString() ?? '');
+    final date = parsed == null
+        ? 'No deadline'
+        : DateFormat('d-M-yyyy').format(parsed.toLocal());
+    final cost = num.tryParse(round['cost']?.toString() ?? '') ?? 0;
+    final costText =
+        cost == cost.roundToDouble() ? cost.toInt().toString() : '$cost';
+    return '${round['roundType']}  ·  $date  ·  \$$costText';
+  }
+
+  Widget _smallDelete(VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16.r),
+      child: Padding(
+        padding: EdgeInsets.all(6.w),
+        child: SvgPicture.asset(AppIcons.trashIcon, width: 14.w, height: 14.w),
+      ),
+    );
+  }
+
+  /// Groups as the primary items; each group's rounds are indented under it.
+  /// Every row uses the same height and the same gap.
+  Widget _addedGroups() {
+    final groups = addeventcontroller.groups;
+    if (groups.isEmpty) {
+      return const Padding(
+          padding: EdgeInsets.all(16), child: Text('No groups added yet'));
+    }
+    final rowGap = 6.h;
+    final children = <Widget>[];
+    for (var idx = 0; idx < groups.length; idx++) {
+      final group = groups[idx];
+      final rounds = (group['rounds'] as List<dynamic>?) ?? [];
+      if (idx > 0) {
+        children.add(Divider(height: 2 * rowGap, color: AppColors.colorC8D7DE));
+      }
+      children.add(Padding(
+        padding: EdgeInsets.symmetric(vertical: rowGap / 2),
+        child: Row(
+          children: [
+            Icon(Icons.groups_rounded,
+                size: 18.sp, color: AppColors.primaryColor),
+            SizedBox(width: 8.w),
+            Expanded(child: _groupHeading(group)),
+            _smallDelete(() => addeventcontroller.removeGroup(idx)),
+          ],
+        ),
+      ));
+      if (rounds.isEmpty) {
+        children.add(Padding(
+          padding: EdgeInsets.only(left: 26.w, top: rowGap / 2, bottom: rowGap / 2),
+          child: Text('No rounds',
+              style: TextStyle(fontSize: 12.sp, color: AppColors.color808080)),
+        ));
+      }
+      for (var roundIdx = 0; roundIdx < rounds.length; roundIdx++) {
+        final round = rounds[roundIdx] as Map;
+        children.add(Padding(
+          padding: EdgeInsets.only(left: 26.w, top: rowGap / 2, bottom: rowGap / 2),
+          child: Row(
+            children: [
+              Icon(Icons.subdirectory_arrow_right_rounded,
+                  size: 16.sp, color: AppColors.color808080),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: Text(_roundLine(round),
+                    style: TextStyle(fontSize: 12.sp)),
+              ),
+              _smallDelete(() =>
+                  addeventcontroller.removeRoundFromGroup(idx, roundIdx)),
+            ],
+          ),
+        ));
+      }
+    }
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
+    );
   }
 
   @override
@@ -434,66 +329,43 @@ class _StepThreeFormState extends State<StepThreeForm> {
                   style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
               SizedBox(height: 6.h),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                    child: _buildCriteriaDropdown(),
+                    child: _dropdownBox(
+                      hint: 'Criteria',
+                      value: _selectedCriteria,
+                      items: _valuesByCriteria.keys.toList(),
+                      onChanged: (v) => setState(() {
+                        _selectedCriteria = v;
+                        final values = _valuesByCriteria[v] ?? const [];
+                        // "All" has a single value; pick it straight away.
+                        _selectedValue = values.length == 1 ? values.first : null;
+                      }),
+                    ),
                   ),
                   SizedBox(width: 15.w),
                   Expanded(
-                    child: _buildConditionDropdown(),
-                  ),
-                ],
-              ),
-              SizedBox(height: 16.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _needsNumericValue
-                        ? CustomTextField(
-                            height: 48.5,
-                            controller: groupValueController,
-                            hintText: 'Age value (e.g. 15)',
-                            keyboardType: TextInputType.number,
-                          )
-                        : Container(
-                            height: 48.5.h,
-                            alignment: Alignment.centerLeft,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
-                            decoration: BoxDecoration(
-                              color: AppColors.colorEDF2F4,
-                              borderRadius: BorderRadius.circular(8.r),
-                              border: Border.all(
-                                  color: AppColors.borderColor, width: 1.w),
-                            ),
-                            child: Text(
-                              _selectedCriteriaOption?.label ??
-                                  'No value needed',
-                              style: TextStyle(
-                                fontSize: 13.sp,
-                                color: AppColors.color414141,
-                              ),
-                            ),
-                          ),
-                  ),
-                  SizedBox(width: 15.w),
-                  SizedBox(
-                    width: 90.w,
-                    child: CustomButton(
-                      height: 48.5,
-                      width: 90.w,
-                      color: AppColors.buttonA47059,
-                      borderColor: Colors.transparent,
-                      onTap: _addGroup,
-                      text: 'Add',
-                      textColor: AppColors.textColor,
+                    child: _dropdownBox(
+                      hint: 'Value',
+                      value: _selectedValue,
+                      items: _valuesByCriteria[_selectedCriteria] ?? const [],
+                      onChanged: _selectedCriteria == null
+                          ? null
+                          : (v) => setState(() => _selectedValue = v),
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: 8.h),
+              SizedBox(height: 12.h),
+              CustomButton(
+                height: 44,
+                color: AppColors.buttonA47059,
+                borderColor: Colors.transparent,
+                onTap: _addGroup,
+                text: 'Add Group',
+                textColor: AppColors.textColor,
+              ),
+              SizedBox(height: 12.h),
               Text('Added Groups',
                   style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
               SizedBox(height: 8.h),
@@ -504,57 +376,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                   borderRadius: const BorderRadius.all(Radius.circular(8)),
                   border: Border.all(color: AppColors.primaryColor, width: 1),
                 ),
-                child: addeventcontroller.groups.isEmpty 
-                  ? const Padding(padding: EdgeInsets.all(16), child: Text("No groups added yet"))
-                  : Column(
-                      children: addeventcontroller.groups.asMap().entries.map((entry) {
-                        int idx = entry.key;
-                        var group = entry.value;
-                        var rounds = (group['rounds'] as List<dynamic>?) ?? [];
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ListTile(
-                              title: Text("${group['name']}"),
-                              subtitle: Text(_groupSummary(group)),
-                              trailing: IconButton(
-                                icon: SvgPicture.asset(AppIcons.trashIcon),
-                                onPressed: () => addeventcontroller.removeGroup(idx),
-                              ),
-                            ),
-                            if (rounds.isNotEmpty)
-                              Padding(
-                                padding: EdgeInsets.only(left: 16.w, right: 16.w, bottom: 8.h),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: rounds.asMap().entries.map((roundEntry) {
-                                    int roundIdx = roundEntry.key;
-                                    var round = roundEntry.value;
-                                    return Padding(
-                                      padding: EdgeInsets.symmetric(vertical: 4.h),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              "${round['roundType']} - ${_formatDeadline(round['deadline'])} - \$${round['cost'] ?? 0}",
-                                              style: TextStyle(fontSize: 12.sp),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            icon: SvgPicture.asset(AppIcons.trashIcon, width: 14.w),
-                                            onPressed: () => addeventcontroller.removeRoundFromGroup(idx, roundIdx),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                          ],
-                        );
-                      }).toList(),
-                    ),
+                child: _addedGroups(),
               )),
               SizedBox(height: 10.h),
 

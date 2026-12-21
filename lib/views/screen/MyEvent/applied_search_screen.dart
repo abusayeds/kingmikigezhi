@@ -1,6 +1,3 @@
-import 'package:event_sharing/views/base/event_cover_image.dart';
-import 'package:event_sharing/helpers/personal_history.dart';
-import 'package:event_sharing/helpers/event_actions.dart';
 import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/utils/app_colors.dart';
 import 'package:event_sharing/utils/app_icons.dart';
@@ -16,6 +13,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 
 import 'controller/applied_event_controller.dart';
+import 'widgets/event_list_card.dart';
 
 class AppliedSearchEventListScreen extends StatefulWidget {
   const AppliedSearchEventListScreen({super.key});
@@ -123,122 +121,7 @@ class _AppliedSearchEventListScreenState extends State<AppliedSearchEventListScr
                   itemBuilder: (context, index) {
                     final appliedEvent = controller.appliedEvents[index];
                     final event = appliedEvent.event;
-                    return GestureDetector(
-                        onTap: () {
-                          Get.toNamed(AppRoutes.eventDetailsScreen, arguments: event);
-                        },
-                        child: Stack(
-                          children: [
-                            Container(
-                              margin: EdgeInsets.symmetric(vertical: 8.h),
-                              decoration: BoxDecoration(
-                                color: const Color(0xffedf2f4),
-                                border: Border.all(color: AppColors.colorC8D7DE, width: 1.w),
-                                borderRadius: BorderRadius.circular(15.r),
-                              ),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    //=====================> Event Image Section <=========================
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(10.r),
-                                      child: EventCoverImage(
-                                        url: event.coverImage,
-                                        height: 75.0.h,
-                                        width: 75.0.w,
-                                      ),
-                                    ),
-                                    SizedBox(width: 12.w),
-                                    //=====================> Event Details Section <=========================
-                                    Expanded(
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.start,
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            event.eventName ?? "",
-                                            style: AppStyles.fontSize14(
-                                                fontWeight: FontWeight.w600),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-
-                                          //=====================> Event Info Section <=========================
-                                          Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    _infoRow(
-                                                      event.schedule?.eventType ??
-                                                          'N/A',
-                                                    ),
-                                                    _infoRow(
-                                                      event.location ?? 'N/A',
-                                                    ),
-                                                    // Only the user's own record; none = no line.
-                                                    if (personalHistoryLabel(event) != null)
-                                                      _infoRow(
-                                                        personalHistoryLabel(event)!,
-                                                        color: AppColors.color808080,
-                                                      ),
-                                                  ],
-                                                ),
-                                              ),
-                                              SizedBox(width: 6.w),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    _infoRow(
-                                                      'Cost: \$${event.schedule?.cost ?? '0'}',
-                                                    ),
-                                                    _infoRow(
-                                                      'Deadline: ${event.schedule?.deadline != null ? "${event.schedule!.deadline!.day}-${event.schedule!.deadline!.month}-${event.schedule!.deadline!.year}" : 'N/A'}',
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    //=====================> Share Icon <=========================
-                                    GestureDetector(
-                                      onTap: () => openEventInvitationPage(event),
-                                      child: SvgPicture.asset(
-                                        AppIcons.share,
-                                        width: 16.w,
-                                        height: 16.h,
-                                        color: Colors.blueGrey,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            //=====================> Positioned More Icon at Top Right <=========================
-                            Positioned(
-                              bottom: 10,
-                              right: 10,
-                              child: GestureDetector(
-                                onTap: () {},
-                                child: EventMoreMenuButton(
-                                  event: event,
-                                  iconColor: AppColors.greyColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                    );
+                    return EventListCard(event: event);
                   },
                 ),
                 );
@@ -249,29 +132,6 @@ class _AppliedSearchEventListScreenState extends State<AppliedSearchEventListScr
       ),
     );
   }
-  Widget _infoRow(String text, {Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3.0),
-      child: Row(
-        children: [
-          SvgPicture.asset(AppIcons.dotIconForFamily),
-          SizedBox(width: 4.w),
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 8.sp,
-                color: color ?? AppColors.color414141,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   //============================> Search Bar Section <=================================
   _searchBar() {
     return Row(

@@ -1,27 +1,33 @@
-import 'package:event_sharing/views/base/event_cover_image.dart';
-import 'package:event_sharing/helpers/personal_history.dart';
-import 'package:event_sharing/helpers/event_actions.dart';
-import 'package:event_sharing/helpers/route.dart';
 import 'package:event_sharing/models/event_model.dart';
 import 'package:event_sharing/services/api_service.dart';
 import 'package:event_sharing/utils/app_colors.dart';
-import 'package:event_sharing/utils/app_icons.dart';
 import 'package:event_sharing/utils/api_constants.dart';
 import 'package:event_sharing/utils/media_url_utils.dart';
+import 'package:event_sharing/views/screen/MyEvent/widgets/event_list_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import '../../base/custom_text.dart';
 
+import '../../base/custom_text.dart';
+import 'category_tile.dart';
+
+/// Level of the Categories drill-down: Category → Sub category → Program.
+enum CategoryLevel { category, subcategory, program }
+
+/// One step of the Categories drill-down.
+///
+/// A category shows its sub categories, a sub category its programs, as the
+/// same square pictures as the Categories screen. Tapping one opens the next
+/// level. When a level has nothing under it (a program, or a category without
+/// sub categories) the screen shows that level's events instead.
 class CategoriesSearchAppliedScreen extends StatefulWidget {
   final dynamic category;
-  final bool isSubCategory;
+  final CategoryLevel level;
 
   const CategoriesSearchAppliedScreen({
     super.key,
     required this.category,
-    this.isSubCategory = false,
+    this.level = CategoryLevel.category,
   });
 
   @override
@@ -31,36 +37,37 @@ class CategoriesSearchAppliedScreen extends StatefulWidget {
 
 class _CategoriesSearchAppliedScreenState
     extends State<CategoriesSearchAppliedScreen> {
-  List<EventModel> events = [];
-  List<Map<String, dynamic>> subCategories = [];
-  String? _bannerImageUrl;
-  String? _title;
-  bool isLoading = true;
-  bool _isLoadingSubCategories = false;
-  String? error;
+  /// Items one level down, as returned by the API.
+  List<Map<String, dynamic>> _children = [];
+
+  /// Level of the items in [_children].
+  CategoryLevel _childLevel = CategoryLevel.subcategory;
+
+  List<EventModel> _events = [];
+  bool _showEvents = false;
+  bool _isLoading = true;
+  String? _error;
+
   int _page = 1;
   final int _limit = 10;
-  bool _hasMore = true;
+  bool _hasMore = false;
   bool _isLoadingMore = false;
   final ScrollController _scrollController = ScrollController();
+
+  Map<String, dynamic> get _node => _asMap(widget.category) ?? const {};
+  String get _id => _node['id']?.toString() ?? '';
+  String get _title => _node['name']?.toString() ?? 'Category';
 
   @override
   void initState() {
     super.initState();
-    final map = _asMap(widget.category);
-    _title = map?['name']?.toString() ??
-        (widget.isSubCategory ? 'Sub Category' : 'Category');
-    _bannerImageUrl = MediaUrlUtils.fromMap(map);
-    if (!widget.isSubCategory) {
-      _fetchSubCategories();
-    }
-    _fetchEvents();
-    _scrollController.addListener(_scrollListener);
+    _scrollController.addListener(_onScroll);
+    _load();
   }
 
   @override
   void dispose() {
-    _scrollController.removeListener(_scrollListener);
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -73,265 +80,165 @@ class _CategoriesSearchAppliedScreenState
     return null;
   }
 
-  void _scrollListener() {
-    if (_scrollController.position.pixels ==
-            _scrollController.position.maxScrollExtent &&
-        !_isLoadingMore &&
-        _hasMore) {
-      _loadMore();
+  List<Map<String, dynamic>> _listFrom(dynamic raw) {
+    List<dynamic> list = const [];
+    if (raw is List) {
+      list = raw;
+    } else if (raw is Map && raw['data'] is List) {
+      list = raw['data'] as List;
     }
+    return list.map(_asMap).whereType<Map<String, dynamic>>().toList();
   }
 
-  Future<void> _fetchSubCategories() async {
-    setState(() => _isLoadingSubCategories = true);
+  Future<List<Map<String, dynamic>>> _fetchList(String url) async {
+    final response = await Get.find<ApiService>().get(url);
+    if (response is Map && response['success'] == true) {
+      return _listFrom(response['data']);
+    }
+    return const [];
+  }
 
+  /// Loads the next level; falls back to this level's events when empty.
+  Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
-      final apiService = Get.find<ApiService>();
-      final String? categoryId = widget.category['id']?.toString();
-      if (categoryId == null) {
-        setState(() => _isLoadingSubCategories = false);
+      if (_id.isEmpty) throw Exception('Category ID is missing');
+
+      var children = <Map<String, dynamic>>[];
+      var childLevel = CategoryLevel.program;
+      switch (widget.level) {
+        case CategoryLevel.category:
+          children = await _fetchList(
+              '${ApiConstants.subCategoriesEvent(_id)}&limit=100');
+          childLevel = CategoryLevel.subcategory;
+          if (children.isEmpty) {
+            // Programs placed straight under the category.
+            children = (await _fetchList(
+                    '${ApiConstants.getProgrambyCategory(_id)}&limit=100'))
+                .where((p) => (p['subcategoryId']?.toString() ?? '').isEmpty)
+                .toList();
+            childLevel = CategoryLevel.program;
+          }
+          break;
+        case CategoryLevel.subcategory:
+          children = await _fetchList(
+              '${ApiConstants.getProgrambySubCategory(_id)}&limit=100');
+          childLevel = CategoryLevel.program;
+          break;
+        case CategoryLevel.program:
+          break;
+      }
+
+      if (!mounted) return;
+      if (children.isNotEmpty) {
+        setState(() {
+          _children = children;
+          _childLevel = childLevel;
+          _showEvents = false;
+          _isLoading = false;
+        });
         return;
       }
-
-      final response =
-          await apiService.get(ApiConstants.subCategoriesEvent(categoryId));
-
-      if (response['success'] == true) {
-        final raw = response['data'];
-        List<dynamic> data = [];
-        if (raw is List) {
-          data = raw;
-        } else if (raw is Map) {
-          data = (raw['data'] as List?) ??
-              (raw['subcategories'] as List?) ??
-              (raw['subCategories'] as List?) ??
-              [];
-        }
-
-        setState(() {
-          subCategories = data
-              .whereType<Map>()
-              .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
-              .toList();
-          _isLoadingSubCategories = false;
-        });
-      } else {
-        setState(() => _isLoadingSubCategories = false);
-      }
-    } catch (_) {
-      setState(() => _isLoadingSubCategories = false);
+      setState(() => _showEvents = true);
+      await _fetchEvents(reset: true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
     }
   }
 
-  String _eventsUrl({required int page}) {
-    final id = widget.category['id']?.toString() ?? '';
-    if (widget.isSubCategory) {
-      // Prefer events filtered by subcategory; fall back handled in parser.
-      return '${ApiConstants.createEvent}?subcategoryId=$id&page=$page&limit=$_limit';
+  String _eventsUrl(int page) {
+    switch (widget.level) {
+      case CategoryLevel.category:
+        return '${ApiConstants.categorieDetailsEvent(_id)}?page=$page&limit=$_limit';
+      case CategoryLevel.subcategory:
+        return '${ApiConstants.createEvent}?subcategoryId=$_id&page=$page&limit=$_limit';
+      case CategoryLevel.program:
+        return '${ApiConstants.createEvent}?programId=$_id&page=$page&limit=$_limit';
     }
-    return '${ApiConstants.categorieDetailsEvent(id)}?page=$page&limit=$_limit';
   }
 
   List<EventModel> _parseEvents(dynamic response) {
     if (response is! Map) return [];
-
-    // Category details shape: data.events.data
-    final categoryData = _asMap(response['data']);
-    if (categoryData != null) {
-      final eventsData = _asMap(categoryData['events']);
-      if (eventsData != null && eventsData['data'] is List) {
-        return (eventsData['data'] as List)
-            .map<EventModel>((json) => EventModel.fromJson(json))
-            .toList();
-      }
-      // Flat list under data
-      if (categoryData['data'] is List) {
-        return (categoryData['data'] as List)
-            .map<EventModel>((json) => EventModel.fromJson(json))
-            .toList();
-      }
-    }
-
-    // Direct list: data: [...]
-    if (response['data'] is List) {
-      return (response['data'] as List)
-          .map<EventModel>((json) => EventModel.fromJson(json))
-          .toList();
-    }
-
-    return [];
+    dynamic data = response['data'];
+    // Category details: data.events.data
+    final asMap = _asMap(data);
+    if (asMap != null && asMap['events'] != null) data = asMap['events'];
+    return _listFrom(data).map(EventModel.fromJson).toList();
   }
 
   bool _parseHasNext(dynamic response) {
     if (response is! Map) return false;
-    final categoryData = _asMap(response['data']);
-    final eventsMeta = _asMap(categoryData?['events'])?['meta'];
-    if (eventsMeta is Map && eventsMeta['hasNext'] == true) return true;
-    final meta = response['meta'];
-    if (meta is Map && meta['hasNext'] == true) return true;
-    final nestedMeta = categoryData?['meta'];
-    if (nestedMeta is Map && nestedMeta['hasNext'] == true) return true;
-    return false;
+    final data = _asMap(response['data']);
+    final metas = [
+      _asMap(data?['events'])?['meta'],
+      response['meta'],
+      data?['meta'],
+    ];
+    return metas.any((m) => m is Map && m['hasNext'] == true);
   }
 
-  Future<void> _fetchEvents({bool reset = true}) async {
+  Future<void> _fetchEvents({required bool reset}) async {
     if (reset) {
+      _page = 1;
+      _events = [];
+    }
+    final response = await Get.find<ApiService>().get(_eventsUrl(_page));
+    if (!mounted) return;
+    if (response is Map && response['success'] == true) {
       setState(() {
-        isLoading = true;
-        error = null;
-        _page = 1;
-        _hasMore = true;
-        events.clear();
+        _events = [..._events, ..._parseEvents(response)];
+        _hasMore = _parseHasNext(response);
+        _isLoading = false;
+      });
+    } else {
+      setState(() {
+        _error = (response is Map ? response['message']?.toString() : null) ??
+            'Failed to fetch events';
+        _isLoading = false;
       });
     }
+  }
 
-    try {
-      final apiService = Get.find<ApiService>();
-      final String? id = widget.category['id']?.toString();
-
-      if (id == null) {
-        setState(() {
-          error = widget.isSubCategory
-              ? "Sub Category ID is missing"
-              : "Category ID is missing";
-          isLoading = false;
-        });
-        return;
-      }
-
-      final response = await apiService.get(_eventsUrl(page: _page));
-
-      if (response['success'] == true) {
-        if (!widget.isSubCategory) {
-          final categoryData = _asMap(response['data']) ?? {};
-          final detailsImage = MediaUrlUtils.fromMap(categoryData);
-          final detailsName = categoryData['name']?.toString();
-
-          if (subCategories.isEmpty) {
-            final nested = categoryData['subcategories'] ??
-                categoryData['subCategories'] ??
-                categoryData['sub_categories'];
-            List<dynamic> nestedList = [];
-            if (nested is List) {
-              nestedList = nested;
-            } else if (nested is Map) {
-              nestedList = (nested['data'] as List?) ?? [];
-            }
-            if (nestedList.isNotEmpty) {
-              subCategories = nestedList
-                  .whereType<Map>()
-                  .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
-                  .toList();
-            }
-          }
-
-          setState(() {
-            if (detailsImage != null) _bannerImageUrl = detailsImage;
-            if (detailsName != null && detailsName.isNotEmpty) {
-              _title = detailsName;
-            }
-          });
-        }
-
-        setState(() {
-          events = _parseEvents(response);
-          _hasMore = _parseHasNext(response);
-          isLoading = false;
-        });
-      } else {
-        setState(() {
-          error = response['message'] ?? "Failed to fetch events";
-          isLoading = false;
-        });
-      }
-    } catch (e) {
-      setState(() {
-        error = e.toString();
-        isLoading = false;
-      });
-    }
+  void _onScroll() {
+    if (!_showEvents || !_hasMore || _isLoadingMore) return;
+    if (_scrollController.position.extentAfter < 200) _loadMore();
   }
 
   Future<void> _loadMore() async {
-    if (!_hasMore || _isLoadingMore) return;
-
     setState(() {
       _isLoadingMore = true;
       _page++;
     });
-
     try {
-      final apiService = Get.find<ApiService>();
-      final String? id = widget.category['id']?.toString();
-      if (id == null) return;
-
-      final response = await apiService.get(_eventsUrl(page: _page));
-
-      if (response['success'] == true) {
-        setState(() {
-          events.addAll(_parseEvents(response));
-          _hasMore = _parseHasNext(response);
-          _isLoadingMore = false;
-        });
-      } else {
-        setState(() {
-          _page--;
-          _isLoadingMore = false;
-        });
-      }
-    } catch (e) {
-      setState(() {
-        _page--;
-        _isLoadingMore = false;
-      });
+      await _fetchEvents(reset: false);
+    } catch (_) {
+      _page--;
     }
+    if (mounted) setState(() => _isLoadingMore = false);
   }
 
-  Future<void> _refresh() async {
-    if (!widget.isSubCategory) {
-      await _fetchSubCategories();
-    }
-    await _fetchEvents(reset: true);
-  }
-
-  void _onSubCategoryTap(Map<String, dynamic> subCategory) {
+  void _open(Map<String, dynamic> child) {
     Get.to(
-      () => CategoriesSearchAppliedScreen(
-        category: subCategory,
-        isSubCategory: true,
-      ),
+      () => CategoriesSearchAppliedScreen(category: child, level: _childLevel),
       transition: Transition.rightToLeft,
+      preventDuplicates: false,
     );
-  }
-
-  String _formatCost(String? cost) {
-    if (cost == null || cost.isEmpty) return 'Free';
-    try {
-      return '\$${double.parse(cost).toStringAsFixed(0)}';
-    } catch (e) {
-      return cost;
-    }
-  }
-
-  String _formatDeadline(DateTime? deadline) {
-    if (deadline == null) return 'N/A';
-    return '${deadline.month}/${deadline.day}/${deadline.year}';
-  }
-
-  Widget _networkOrLogo({
-    required String? url,
-    double? height,
-    double? width,
-  }) {
-    return EventCoverImage(url: url, height: height, width: width);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
         title: CustomText(
-          text: _title ?? 'Category',
+          text: _title,
           fontsize: 18.sp,
           fontWeight: FontWeight.w500,
         ),
@@ -341,253 +248,82 @@ class _CategoriesSearchAppliedScreenState
         ),
         centerTitle: true,
       ),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: SingleChildScrollView(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.h, vertical: 16.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16.r),
-                  child: SizedBox(
-                    height: 180.h,
-                    width: 345.w,
-                    child: _networkOrLogo(url: _bannerImageUrl),
-                  ),
-                ),
-                if (!widget.isSubCategory &&
-                    (_isLoadingSubCategories || subCategories.isNotEmpty)) ...[
-                  SizedBox(height: 16.h),
-                  CustomText(
-                    text: 'Sub Categories',
-                    fontsize: 16.sp,
-                    color: AppColors.blackColor,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  SizedBox(height: 8.h),
-                  _buildSubCategorySection(),
-                ],
-                SizedBox(height: 16.h),
-                CustomText(
-                  text: 'Total ${events.length} Events',
-                  fontsize: 20.sp,
-                  color: AppColors.blackColor,
-                  fontWeight: FontWeight.w500,
-                ),
-                SizedBox(height: 8.h),
-                _buildEventList(),
-              ],
-            ),
-          ),
-        ),
+      body: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24.w),
+        child: RefreshIndicator(onRefresh: _load, child: _body()),
       ),
     );
   }
 
-  Widget _buildSubCategorySection() {
-    if (_isLoadingSubCategories && subCategories.isEmpty) {
-      return SizedBox(
-        height: 110.h,
-        child: const Center(child: CircularProgressIndicator()),
-      );
-    }
+  Widget _message(String text, {Color? color}) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: 120.h),
+        Center(
+          child: Text(text,
+              textAlign: TextAlign.center, style: TextStyle(color: color)),
+        ),
+      ],
+    );
+  }
 
-    if (subCategories.isEmpty) return const SizedBox.shrink();
+  Widget _body() {
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) return _message(_error!, color: Colors.red);
 
-    return SizedBox(
-      height: 120.h,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: subCategories.length,
-        separatorBuilder: (_, __) => SizedBox(width: 10.w),
+    if (!_showEvents) {
+      // Same grid and picture size as the Categories screen.
+      return GridView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.only(top: 8.h, bottom: 16.h),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 1.0,
+          crossAxisSpacing: 8.0.w,
+          mainAxisSpacing: 8.0.h,
+        ),
+        itemCount: _children.length,
         itemBuilder: (context, index) {
-          final sub = subCategories[index];
-          final name = sub['name']?.toString() ?? 'Unknown';
-          final imageUrl = MediaUrlUtils.fromMap(sub);
-
-          return GestureDetector(
-            onTap: () => _onSubCategoryTap(sub),
-            child: SizedBox(
-              width: 110.w,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12.r),
-                      child: _networkOrLogo(url: imageUrl),
-                    ),
-                  ),
-                  SizedBox(height: 6.h),
-                  CustomText(
-                    text: name,
-                    fontsize: 11.sp,
-                    fontWeight: FontWeight.w500,
-                    maxline: 1,
-                    textAlign: TextAlign.left,
-                  ),
-                ],
-              ),
-            ),
+          final child = _children[index];
+          return CategoryTile(
+            name: child['name']?.toString() ?? 'Unknown',
+            imageUrl: MediaUrlUtils.resolve(child['imageUrl']) ??
+                MediaUrlUtils.fromMap(child),
+            onTap: () => _open(child),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildEventList() {
-    if (isLoading && events.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (error != null && events.isEmpty) {
-      return Center(
-          child: Text(error!, style: const TextStyle(color: Colors.red)));
-    }
-
-    if (events.isEmpty) {
-      return Center(
-        child: Text(
-          widget.isSubCategory
-              ? 'No events found for this sub category'
-              : 'No events found for this category',
-        ),
       );
     }
 
+    if (_events.isEmpty) return _message('No events found');
+
     return ListView.builder(
-      itemCount: events.length + (_isLoadingMore ? 1 : 0),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+      controller: _scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.only(bottom: 16.h),
+      itemCount: _events.length + 1 + (_isLoadingMore ? 1 : 0),
       itemBuilder: (context, index) {
-        if (index == events.length) {
-          return Container(
+        if (index == 0) {
+          return Padding(
+            padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
+            child: CustomText(
+              text: 'Total ${_events.length}${_hasMore ? '+' : ''} Events',
+              fontsize: 20.sp,
+              color: AppColors.blackColor,
+              fontWeight: FontWeight.w500,
+              textAlign: TextAlign.left,
+            ),
+          );
+        }
+        if (index > _events.length) {
+          return Padding(
             padding: EdgeInsets.symmetric(vertical: 16.h),
             child: const Center(child: CircularProgressIndicator()),
           );
         }
-
-        final event = events[index];
-        final schedule = event.schedule;
-        final coverUrl = MediaUrlUtils.resolve(event.coverImage);
-
-        return GestureDetector(
-          onTap: () {
-            Get.toNamed(AppRoutes.eventDetailsScreen, arguments: event);
-          },
-          child: Stack(
-            children: [
-              Container(
-                margin: EdgeInsets.symmetric(vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xffedf2f4),
-                  border: Border.all(color: AppColors.colorC8D7DE, width: 1.w),
-                  borderRadius: BorderRadius.circular(15.r),
-                ),
-                child: Padding(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10.r),
-                        child: SizedBox(
-                          height: 75.h,
-                          width: 75.w,
-                          child: _networkOrLogo(url: coverUrl),
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CustomText(
-                              text: event.eventName ?? 'Unknown Event',
-                              fontsize: 14.sp,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _metaRow(
-                                        schedule?.eventType ?? 'Onsite Event'),
-                                    _metaRow(
-                                        event.location ?? 'Dhaka Bangladesh'),
-                                    // Only the user's own record; none = no line.
-                                    if (personalHistoryLabel(event) != null)
-                                      _metaRow(personalHistoryLabel(event)!,
-                                          color: AppColors.color808080),
-                                  ],
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _metaRow(
-                                        'Cost: ${_formatCost(schedule?.cost)}'),
-                                    _metaRow(
-                                        'Deadline: ${_formatDeadline(schedule?.deadline)}'),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => openEventInvitationPage(event),
-                        child: SvgPicture.asset(
-                          AppIcons.share,
-                          width: 16.w,
-                          height: 16.h,
-                          color: Colors.blueGrey,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 10,
-                right: 10,
-                child: EventMoreMenuButton(
-                  event: event,
-                  iconColor: AppColors.greyColor,
-                ),
-              ),
-            ],
-          ),
-        );
+        return EventListCard(event: _events[index - 1]);
       },
-    );
-  }
-
-  Widget _metaRow(String text, {Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3.0),
-      child: Row(
-        children: [
-          SvgPicture.asset(AppIcons.dotIconForFamily),
-          SizedBox(width: 4.w),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 8.sp,
-              color: color ?? AppColors.color414141,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
