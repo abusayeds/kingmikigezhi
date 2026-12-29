@@ -551,7 +551,7 @@ class _SteponeformState extends State<Steponeform> {
                   children: [
                     Text('Session Number', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
                     SizedBox(height: 8.h),
-                    CustomTextField(controller: sessionNumberController, hintText: 'Enter Session Number', height: 50.h),
+                    CustomTextField(controller: sessionNumberController, hintText: 'Enter Session Number', fillHeight: true),
                     SizedBox(height: 12.h),
                     Row(children: [
                       Expanded(child: Text('Year', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600))),
@@ -582,13 +582,13 @@ class _SteponeformState extends State<Steponeform> {
                 ? null
                 : _openCategoryPopup,
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               decoration: BoxDecoration(
                 color: AppColors.fillColor,
                 borderRadius: BorderRadius.circular(8.r),
-                border: Border.all(color: AppColors.primaryColor, width: 1),
+                border: Border.all(color: AppColors.primaryColor, width: 1.w),
               ),
-              height: 50.h,
+              height: AppStyles.standardHeight,
               child: Row(
                 children: [
                   if (_isLoadingCategories) ...[
@@ -602,11 +602,9 @@ class _SteponeformState extends State<Steponeform> {
                               ? 'Loading programs...'
                               : 'Select Program')
                           : programController.text,
-                      style: AppStyles.fontSize14(
-                        color: programController.text.isEmpty
-                            ? AppColors.color414141
-                            : Colors.black,
-                      ),
+                      style: programController.text.isEmpty
+                          ? TextStyle(color: AppColors.hintColor, fontFamily: 'Poppins', fontSize: 13.sp)
+                          : TextStyle(color: Colors.black, fontSize: 13.sp),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -623,22 +621,22 @@ class _SteponeformState extends State<Steponeform> {
           SizedBox(height: 10.h),
           _requiredLabel('Organizer'),
           SizedBox(height: 6.h),
-          CustomTextField(controller: organizerController, hintText: 'Type Organizer', height: 50.h),
+          CustomTextField(controller: organizerController, hintText: 'Type Organizer', fillHeight: true),
 
           SizedBox(height: 10.h),
           _requiredLabel('Event Name'),
           SizedBox(height: 6.h),
-          CustomTextField(controller: eventNameController, hintText: 'Type Event Name', height: 50.h),
+          CustomTextField(controller: eventNameController, hintText: 'Type Event Name', fillHeight: true),
 
           SizedBox(height: 10.h),
           _requiredLabel('Event Portal'),
           SizedBox(height: 6.h),
-          CustomTextField(controller: eventPortalController, hintText: 'Type Event Portal', height: 50.h),
+          CustomTextField(controller: eventPortalController, hintText: 'Type Event Portal', fillHeight: true),
 
           SizedBox(height: 10.h),
           _requiredLabel('Registration Portal'),
           SizedBox(height: 6.h),
-          CustomTextField(controller: registrationPortalController, hintText: 'Type Registration Portal', height: 50.h),
+          CustomTextField(controller: registrationPortalController, hintText: 'Type Registration Portal', fillHeight: true),
 
           SizedBox(height: 10.h),
           _requiredLabel('Description'),
@@ -676,15 +674,18 @@ class _SteponeformState extends State<Steponeform> {
 
   Widget _buildDropdown({required String? value, required String hint, required List<String> items, required void Function(String?) onChanged}) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 20.w),
-      decoration: BoxDecoration(color: AppColors.fillColor, borderRadius: BorderRadius.circular(8.r), border: Border.all(color: AppColors.primaryColor, width: 1)),
+      height: AppStyles.standardHeight,
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      decoration: BoxDecoration(color: AppColors.fillColor, borderRadius: BorderRadius.circular(8.r), border: Border.all(color: AppColors.primaryColor, width: 1.w)),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value, dropdownColor: AppColors.fillColor, borderRadius: BorderRadius.circular(8.r),
-          hint: Text(hint, style: AppStyles.fontSize14(color: AppColors.color414141)),
+          hint: Text(hint, style: TextStyle(color: AppColors.hintColor, fontFamily: 'Poppins', fontSize: 13.sp)),
           icon: SvgPicture.asset(AppIcons.downArrowIcon, width: 16.w, color: AppColors.primaryColor),
           isExpanded: true,
-          items: items.map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Colors.black)))).toList(),
+          style: TextStyle(color: Colors.black, fontSize: 13.sp),
+          items: items.map((v) => DropdownMenuItem(value: v, child: Text(v, style: TextStyle(color: Colors.black, fontSize: 13.sp)))).toList(),
           onChanged: onChanged,
         ),
       ),

@@ -1,6 +1,5 @@
 import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
-import 'package:event_sharing/views/base/custom_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -11,21 +10,40 @@ import '../../../models/event_model.dart';
 import '../../../utils/app_colors.dart';
 import '../../../utils/app_icons.dart';
 
+/// Upcoming event card (home screen and the Upcoming list), laid out as the
+/// design: cover with a round "Start / 01 Jan" badge, bold title with share,
+/// two columns of dotted details, and the "..." menu on its own last line.
 class EventCard extends StatelessWidget {
   final EventModel? eventModel;
   const EventCard({super.key, this.eventModel});
 
+  /// "Onsite" -> "Onsite Event"; values already ending in "Event" stay.
+  static String _typeLabel(String? type) {
+    final t = (type ?? '').trim();
+    if (t.isEmpty) return 'Onsite Event';
+    return t.toLowerCase().endsWith('event') ? t : '$t Event';
+  }
+
+  static String _costLabel(String? cost) {
+    final raw = (cost ?? '').trim();
+    final value = num.tryParse(raw);
+    if (value == null) return raw.isEmpty ? 'Cost-0' : 'Cost-$raw';
+    final text = value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
+    return 'Cost-$text';
+  }
+
   @override
   Widget build(BuildContext context) {
-    String displayDate = '';
-    if (eventModel?.schedule?.registrationDate != null) {
-      displayDate =
-          DateFormat('dd MMM').format(eventModel!.schedule!.registrationDate!);
-    }
-    String deadline = '';
-    if (eventModel?.schedule?.deadline != null) {
-      deadline = DateFormat('d-M-yyyy').format(eventModel!.schedule!.deadline!);
-    }
+    final schedule = eventModel?.schedule;
+    final startDate = schedule?.registrationDate != null
+        ? DateFormat('dd MMM').format(schedule!.registrationDate!)
+        : '';
+    final deadline = schedule?.deadline != null
+        ? DateFormat('d-M-yyyy').format(schedule!.deadline!)
+        : '';
+    final location = (eventModel?.location ?? '').trim();
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -34,7 +52,7 @@ class EventCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24.r),
       ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(8.w, 8.h, 8.w, 4.h),
+        padding: EdgeInsets.fromLTRB(8.w, 8.h, 8.w, 2.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -43,126 +61,163 @@ class EventCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(24.r),
+                    borderRadius: BorderRadius.circular(20.r),
                     child: SizedBox.expand(
                       child: EventCoverImage(
                         url: eventModel?.coverImage,
                         width: double.infinity,
                         height: double.infinity,
-                        borderRadius: 24.r,
+                        borderRadius: 20.r,
                       ),
                     ),
                   ),
-                  Positioned(
-                    right: 4.w,
-                    top: 6.h,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor,
-                        border: Border.all(width: 1.w, color: Colors.white),
-                        shape: BoxShape.circle,
+                  if (startDate.isNotEmpty)
+                    Positioned(
+                      right: 8.w,
+                      top: 8.h,
+                      child: _startBadge(startDate),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(height: 8.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      eventModel?.eventName ?? '',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14.sp,
+                        color: const Color(0xFF111111),
                       ),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 12.w, vertical: 12.h),
-                        child: CustomText(
-                          text: displayDate.isNotEmpty ? displayDate : '20 Feb',
-                          fontsize: 10.sp,
-                          color: AppColors.white,
-                        ),
-                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  GestureDetector(
+                    onTap: () {
+                      if (eventModel != null) {
+                        handleEventMenuAction('share', eventModel!);
+                      }
+                    },
+                    child: SvgPicture.asset(
+                      AppIcons.share,
+                      color: AppColors.primaryColor,
+                      height: 18.h,
+                      width: 18.w,
                     ),
                   ),
                 ],
               ),
             ),
             SizedBox(height: 6.h),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    eventModel?.eventName ?? 'Snowboard Festival',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 13.sp,
-                      color: const Color(0xFF111111),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _info(_typeLabel(schedule?.eventType))),
+                      SizedBox(width: 8.w),
+                      Expanded(child: _info(_costLabel(schedule?.cost))),
+                    ],
                   ),
-                ),
-                GestureDetector(
-                  onTap: () {
-                    if (eventModel != null) {
-                      handleEventMenuAction('share', eventModel!);
-                    }
-                  },
-                  child: SvgPicture.asset(
-                    AppIcons.share,
-                    color: AppColors.primaryColor,
-                    height: 18.h,
-                    width: 18.w,
+                  SizedBox(height: 4.h),
+                  Row(
+                    children: [
+                      Expanded(
+                          child: _info(location.isNotEmpty ? location : 'N/A')),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: _info(
+                            'Deadline: ${deadline.isNotEmpty ? deadline : 'N/A'}'),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            SizedBox(height: 4.h),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    eventModel?.schedule?.eventType ?? 'Onsite Event',
-                    style: GoogleFonts.poppins(
-                      color: AppColors.color414141,
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w400,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Text(
-                  'Cost-${eventModel?.schedule?.cost ?? '100'}',
-                  style: GoogleFonts.poppins(
-                    color: AppColors.color414141,
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    eventModel?.location ?? 'Dhaka Bangladesh',
-                    style: GoogleFonts.poppins(
-                      color: AppColors.color414141,
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w400,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Text(
-                  'Deadline: ${deadline.isNotEmpty ? deadline : '1-6-2025'}',
-                  style: GoogleFonts.poppins(
-                    color: AppColors.color414141,
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-                EventMoreMenuButton(
+            Align(
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                height: 24.h,
+                child: EventMoreMenuButton(
                   event: eventModel,
                   iconColor: AppColors.greyColor,
                   iconSize: 20,
                 ),
-              ],
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _startBadge(String date) {
+    return Container(
+      width: 54.w,
+      height: 54.w,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.primaryColor,
+        border: Border.all(width: 1.w, color: Colors.white),
+        shape: BoxShape.circle,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Start',
+            style: GoogleFonts.poppins(
+              fontSize: 9.sp,
+              height: 1.2,
+              color: Colors.white,
+            ),
+          ),
+          Text(
+            date,
+            style: GoogleFonts.poppins(
+              fontSize: 10.sp,
+              height: 1.2,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One detail with a small primary-coloured dot in front, as the design.
+  Widget _info(String text) {
+    return Row(
+      children: [
+        Container(
+          width: 7.w,
+          height: 7.w,
+          decoration: BoxDecoration(
+            color: AppColors.primaryColor,
+            shape: BoxShape.circle,
+          ),
+        ),
+        SizedBox(width: 6.w),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              color: AppColors.color414141,
+              fontSize: 10.sp,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

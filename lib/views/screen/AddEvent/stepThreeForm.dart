@@ -147,19 +147,19 @@ class _StepThreeFormState extends State<StepThreeForm> {
     required ValueChanged<String?>? onChanged,
   }) {
     return Container(
-      height: 48.5.h,
-      padding: EdgeInsets.symmetric(horizontal: 12.w),
+      height: AppStyles.standardHeight,
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
       decoration: BoxDecoration(
-        color: AppColors.colorEDF2F4,
+        color: AppColors.fillColor,
         borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.borderColor, width: 1.w),
+        border: Border.all(color: AppColors.primaryColor, width: 1.w),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           isExpanded: true,
           value: value,
-          hint: Text(hint,
-              style: TextStyle(fontSize: 13.sp, color: AppColors.color414141)),
+          hint: Text(hint, style: TextStyle(color: AppColors.hintColor, fontFamily: 'Poppins', fontSize: 13.sp)),
           icon: Icon(Icons.keyboard_arrow_down,
               size: 20.sp, color: AppColors.primaryColor),
           menuMaxHeight: 320.h,
@@ -168,7 +168,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                     value: item,
                     child: Text(item,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.sp)),
+                        style: TextStyle(fontSize: 13.sp, color: Colors.black)),
                   ))
               .toList(),
           onChanged: onChanged,
@@ -407,7 +407,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                         children: [
                           Expanded(
                             child: CustomTextField(
-                              height: 44.h,
+                              fillHeight: true,
                               prifixicon: IconButton(
                                   onPressed: () => _selectDate(context, roundDateController),
                                   icon: Icon(Icons.calendar_today_rounded, size: 20.sp)),
@@ -419,7 +419,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                           SizedBox(width: 15.w),
                           Expanded(
                             child: CustomTextField(
-                              height: 44.h,
+                              fillHeight: true,
                               prifixicon: IconButton(
                                   onPressed: () => _selectTime(context, roundTimeController),
                                   icon: const Icon(Icons.watch_later_rounded)),
@@ -438,6 +438,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                       CustomTextField(
                         controller: roundCostController,
                         hintText: '\$',
+                        fillHeight: true,
                         keyboardType: TextInputType.number,
                       ),
                       SizedBox(height: 12.h),
@@ -456,9 +457,9 @@ class _StepThreeFormState extends State<StepThreeForm> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            SizedBox(width: 108.w, child: CustomTextField(height: 44.h, controller: rFinalYearController, hintText: 'Year')),
-                            SizedBox(width: 108.w, child: CustomTextField(height: 44.h, controller: rFinalMonthController, hintText: 'Month')),
-                            SizedBox(width: 108.w, child: CustomTextField(height: 44.h, controller: rFinalDayController, hintText: 'Day')),
+                            SizedBox(width: 108.w, child: CustomTextField(fillHeight: true, controller: rFinalYearController, hintText: 'Year')),
+                            SizedBox(width: 108.w, child: CustomTextField(fillHeight: true, controller: rFinalMonthController, hintText: 'Month')),
+                            SizedBox(width: 108.w, child: CustomTextField(fillHeight: true, controller: rFinalDayController, hintText: 'Day')),
                           ],
                         ),
                         SizedBox(height: 12.h),
@@ -468,6 +469,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                         CustomTextField(
                           controller: roundLateFeeController,
                           hintText: '\$',
+                          fillHeight: true,
                           keyboardType: TextInputType.number,
                         ),
                       ],
@@ -479,6 +481,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                       CustomTextField(
                         controller: roundDescriptionController,
                         hintText: 'Round Description...',
+                        fillHeight: true,
                       ),
 
                       SizedBox(height: 16.h),
@@ -598,23 +601,24 @@ class _StepThreeFormState extends State<StepThreeForm> {
     required void Function(String?)? onChanged,
   }) {
     return Container(
-      height: 50.h,
-      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      height: AppStyles.standardHeight,
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
       decoration: BoxDecoration(
         color: AppColors.fillColor,
         borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.primaryColor, width: 1),
+        border: Border.all(color: AppColors.primaryColor, width: 1.w),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           dropdownColor: AppColors.fillColor,
           borderRadius: BorderRadius.circular(8.r),
-          hint: Text(hint, style: AppStyles.fontSize14(color: AppColors.color414141)),
+          hint: Text(hint, style: TextStyle(color: AppColors.hintColor, fontFamily: 'Poppins', fontSize: 13.sp)),
           icon: SvgPicture.asset(AppIcons.downArrowIcon, width: 16.w, color: AppColors.primaryColor),
           isExpanded: true,
           items: items
-              .map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Colors.black))))
+              .map((v) => DropdownMenuItem(value: v, child: Text(v, style: TextStyle(color: Colors.black, fontSize: 13.sp))))
               .toList(),
           onChanged: onChanged,
         ),

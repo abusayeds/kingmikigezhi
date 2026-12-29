@@ -178,6 +178,10 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     await _eventController.fetchCalendarEvents(userId: userId);
   }
 
+  /// Colour of the person chosen in the filter; event cards use it.
+  Color get _selectedMemberColor =>
+      familyMemberColorFor(_memberOptions(), _selectedUserId);
+
   Widget _relationFilter() {
     final options = _memberOptions();
     final current = options.firstWhere(
@@ -197,9 +201,17 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
         // widthFactor keeps the chip as wide as its text, not the whole row.
         child: Center(
           widthFactor: 1,
-          child: Text(
-            current.label,
-            style: TextStyle(color: Colors.white, fontSize: 11.sp),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              familyMemberDot(familyMemberColor(0),
+                  size: 12.w, borderColor: Colors.white),
+              SizedBox(width: 6.w),
+              Text(
+                current.label,
+                style: TextStyle(color: Colors.white, fontSize: 11.sp),
+              ),
+            ],
           ),
         ),
       );
@@ -210,20 +222,25 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       position: PopupMenuPosition.under,
       onSelected: _onMemberChanged,
       itemBuilder: (context) => options
+          .asMap()
+          .entries
+          .map((entry) => (option: entry.value, color: familyMemberColor(entry.key)))
           .map(
-            (option) => PopupMenuItem<String>(
-              value: option.userId,
+            (e) => PopupMenuItem<String>(
+              value: e.option.userId,
               child: Row(
                 children: [
-                  if (option.userId == _selectedUserId)
+                  if (e.option.userId == _selectedUserId)
                     Icon(Icons.check,
                         size: 16.sp, color: AppColors.primaryColor)
                   else
                     SizedBox(width: 16.sp),
                   SizedBox(width: 8.w),
+                  familyMemberDot(e.color, size: 10.w),
+                  SizedBox(width: 8.w),
                   Flexible(
                     child: Text(
-                      option.label,
+                      e.option.label,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13.sp),
                     ),
@@ -244,6 +261,9 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            familyMemberDot(_selectedMemberColor,
+                size: 12.w, borderColor: Colors.white),
+            SizedBox(width: 6.w),
             Flexible(
               child: Text(
                 current.label,
@@ -438,7 +458,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
         child: EventCardWidget(
           eventModel: event,
           width: double.infinity,
-          backgroundColor: AppColors.color67AB9F,
+          backgroundColor: _selectedMemberColor,
         ),
       );
     }
@@ -451,7 +471,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: const Color(0xffAAAFAE),
+        color: _selectedMemberColor,
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(

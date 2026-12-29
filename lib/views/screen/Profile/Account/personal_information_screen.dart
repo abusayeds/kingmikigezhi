@@ -9,11 +9,9 @@ import 'package:event_sharing/views/base/pull_to_refresh.dart';
 import 'package:event_sharing/views/screen/Profile/Account/top_profile_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 
 import '../../../../utils/app_colors.dart';
-import '../../../../utils/app_icons.dart';
 import '../../../base/custom_text.dart';
 import '../../../base/custom_list_tile.dart';
 
@@ -345,17 +343,8 @@ class _PersonalInformationScreenState
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    SizedBox(width: 8.w),
-                                    InkWell(
-                                      onTap: () => Get.toNamed(
-                                          AppRoutes.editProfileScreen),
-                                      child: SvgPicture.asset(
-                                        AppIcons.editIcon,
-                                        colorFilter: ColorFilter.mode(
-                                            AppColors.buttonColor,
-                                            BlendMode.srcIn),
-                                      ),
-                                    ),
+                                    // Review mode: skills are edited from
+                                    // "Edit Account", so no edit icon here.
                                   ],
                                 ),
                               );

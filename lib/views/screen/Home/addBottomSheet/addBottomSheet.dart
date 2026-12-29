@@ -1,5 +1,6 @@
 import 'package:event_sharing/utils/app_colors.dart';
 import 'package:event_sharing/utils/app_icons.dart';
+import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/custom_button.dart';
 import 'package:event_sharing/views/base/custom_text.dart';
 import 'package:event_sharing/views/base/custom_text_field.dart';
@@ -107,6 +108,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               CustomTextField(
                 controller: _typeCTRL,
                 hintText: 'Type Title',
+                fillHeight: true,
               ),
               SizedBox(height: 8.h),
               // Location
@@ -115,15 +117,17 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                   fontsize: 16.sp,
                   bottom: 8),
               CustomTextField(
-                contenpaddingVertical: 16.w,
                 controller: _locationCTRL,
                 hintText: 'Type Location',
+                fillHeight: true,
               ),
               SizedBox(height: 8.h),
               // Member
               CustomText(text: 'Member', fontWeight: FontWeight.w500, fontsize: 16.sp, bottom: 8),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 20.w),
+                height: AppStyles.standardHeight,
+                alignment: Alignment.center,
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
                 decoration: BoxDecoration(
                   color: AppColors.fillColor,
                   borderRadius: BorderRadius.circular(8.r),
@@ -132,20 +136,29 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: _selectedMemberId,
-                    padding: EdgeInsets.symmetric(vertical: 5.w),
                     dropdownColor: AppColors.fillColor,
                     menuWidth: 240.w,
                     borderRadius: BorderRadius.circular(8.r),
-                    hint: Text("Select Member", style: TextStyle(    fontSize: 14.sp, fontWeight: FontWeight.w500),),
+                    hint: Text("Select Member", style: TextStyle(color: AppColors.hintColor, fontFamily: 'Poppins', fontSize: 13.sp)),
                     icon: SvgPicture.asset(AppIcons.downArrowIcon, width: 16.w, color: AppColors.primaryColor,
                     ),
                     isExpanded: true,
-                    items: _memberOptions.map((option) {
+                    items: _memberOptions.asMap().entries.map((entry) {
+                      final option = entry.value;
                       return DropdownMenuItem<String>(
                         value: option.userId,
-                        child: Text(
-                          option.label,
-                          style:   TextStyle(color: Colors.black,fontSize: 14.sp),
+                        child: Row(
+                          children: [
+                            familyMemberDot(familyMemberColor(entry.key), size: 10.w),
+                            SizedBox(width: 8.w),
+                            Flexible(
+                              child: Text(
+                                option.label,
+                                overflow: TextOverflow.ellipsis,
+                                style:   TextStyle(color: Colors.black,fontSize: 13.sp),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     }).toList(),
@@ -174,6 +187,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                       controller: _startsDateCTRL,
                       hintText: 'Date',
                       readOnly: true,
+                      fillHeight: true,
                       validator: (_) => null,
                       onTab: () => _selectDate(context, _startsDateCTRL),
                       sufixicons: Padding(
@@ -190,6 +204,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                       controller: _startsTimeCTRL,
                       hintText: 'Time',
                       readOnly: true,
+                      fillHeight: true,
                       validator: (_) => null,
                       onTab: () => _selectTime(context, _startsTimeCTRL),
                       sufixicons: Padding(
@@ -215,6 +230,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                       controller: _endsDateCTRL,
                       hintText: 'Date',
                       readOnly: true,
+                      fillHeight: true,
                       validator: (_) => null,
                       onTab: () => _selectDate(context, _endsDateCTRL),
                       sufixicons: Padding(
@@ -231,6 +247,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                       controller: _endsTimeCTRL,
                       hintText: 'Time',
                       readOnly: true,
+                      fillHeight: true,
                       validator: (_) => null,
                       onTab: () => _selectTime(context, _endsTimeCTRL),
                       sufixicons: Padding(
@@ -244,7 +261,9 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               // Repeat Function
               CustomText(text: 'Repeat Function', fontWeight: FontWeight.w500, fontsize: 16.sp, bottom: 8),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 20.h),
+                height: AppStyles.standardHeight,
+                alignment: Alignment.center,
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
                 decoration: BoxDecoration(
                   color: AppColors.fillColor,
                   borderRadius: BorderRadius.circular(8.r),
@@ -252,12 +271,11 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    padding: EdgeInsets.symmetric(vertical: 5.w),
                     value: _selectedRepeat,
                     dropdownColor: AppColors.fillColor,
                     menuWidth: 240.w,
                     borderRadius: BorderRadius.circular(8.r),
-                    hint: Text("Select Repeat", style: TextStyle(    fontSize: 14.sp, fontWeight: FontWeight.w500),),
+                    hint: Text("Select Repeat", style: TextStyle(color: AppColors.hintColor, fontFamily: 'Poppins', fontSize: 13.sp)),
                     icon: SvgPicture.asset(AppIcons.downArrowIcon, width: 16.w, color: AppColors.primaryColor,),
                     isExpanded: true,
                     items: _repeat.map((String value) {
@@ -287,6 +305,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               CustomTextField(
                 controller: _urlCTRL,
                 hintText: 'Type URL',
+                fillHeight: true,
               ),
               SizedBox(height: 8.h),
               // Note
