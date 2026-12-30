@@ -2,12 +2,12 @@ import 'package:event_sharing/utils/app_colors.dart';
 import 'package:event_sharing/utils/app_icons.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/custom_button.dart';
-import 'package:event_sharing/views/base/custom_text.dart';
 import 'package:event_sharing/views/base/custom_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:get/get.dart';
 import '../../../../controllers/event_controller.dart';
@@ -51,7 +51,8 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
   String _selectedMemberId = '';
   List<FamilyMemberOption> _memberOptions = familyMemberOptions(const []);
   String? _selectedRepeat;
-  final List<String> _repeat = ['Never', 'One', 'Two'];
+  // Must match the backend HomeEventRepeat enum.
+  final List<String> _repeat = ['Never', 'Daily', 'Weekly', 'Monthly', 'Yearly'];
 
   final EventController _eventController = Get.find<EventController>();
   bool _isLoading = false;
@@ -101,10 +102,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Type Section
-              CustomText(text: 'Title',
-                  fontWeight: FontWeight.w500,
-                  fontsize: 16.sp,
-                  bottom: 8),
+              _label('Title', required: true),
               CustomTextField(
                 controller: _typeCTRL,
                 hintText: 'Type Title',
@@ -112,10 +110,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               ),
               SizedBox(height: 8.h),
               // Location
-              CustomText(text: 'Location',
-                  fontWeight: FontWeight.w500,
-                  fontsize: 16.sp,
-                  bottom: 8),
+              _label('Location'),
               CustomTextField(
                 controller: _locationCTRL,
                 hintText: 'Type Location',
@@ -123,7 +118,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               ),
               SizedBox(height: 8.h),
               // Member
-              CustomText(text: 'Member', fontWeight: FontWeight.w500, fontsize: 16.sp, bottom: 8),
+              _label('Member', required: true),
               Container(
                 height: AppStyles.standardHeight,
                 alignment: Alignment.center,
@@ -173,9 +168,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               SizedBox(height: 8.h),
               // Status
               // Starts
-              CustomText(
-                  text: 'Starts', fontsize: 16.sp, fontWeight: FontWeight.w500),
-              SizedBox(height: 8.h),
+              _label('Starts', required: true),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -190,9 +183,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                       fillHeight: true,
                       validator: (_) => null,
                       onTab: () => _selectDate(context, _startsDateCTRL),
-                      sufixicons: Padding(
-                        padding: EdgeInsets.only(right: 12.w),
-                      ),
+                      contenpaddingHorizontal: 4.w,
                     ),
                   ),
                   SizedBox(width: 15.w),
@@ -207,9 +198,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                       fillHeight: true,
                       validator: (_) => null,
                       onTab: () => _selectTime(context, _startsTimeCTRL),
-                      sufixicons: Padding(
-                        padding: EdgeInsets.only(right: 12.w),
-                      ),
+                      contenpaddingHorizontal: 4.w,
                     ),
                   ),
                 ],
@@ -217,8 +206,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               SizedBox(height: 8.h),
               // ends
               // Ends
-              CustomText(text: 'Ends', fontsize: 16.sp, fontWeight: FontWeight.w500),
-              SizedBox(height: 8.h),
+              _label('Ends', required: true),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -233,9 +221,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                       fillHeight: true,
                       validator: (_) => null,
                       onTab: () => _selectDate(context, _endsDateCTRL),
-                      sufixicons: Padding(
-                        padding: EdgeInsets.only(right: 12.w),
-                      ),
+                      contenpaddingHorizontal: 4.w,
                     ),
                   ),
                   SizedBox(width: 15.w),
@@ -250,16 +236,14 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                       fillHeight: true,
                       validator: (_) => null,
                       onTab: () => _selectTime(context, _endsTimeCTRL),
-                      sufixicons: Padding(
-                        padding: EdgeInsets.only(right: 12.w),
-                      ),
+                      contenpaddingHorizontal: 4.w,
                     ),
                   ),
                 ],
               ),
               SizedBox(height: 8.h),
               // Repeat Function
-              CustomText(text: 'Repeat Function', fontWeight: FontWeight.w500, fontsize: 16.sp, bottom: 8),
+              _label('Repeat Function'),
               Container(
                 height: AppStyles.standardHeight,
                 alignment: Alignment.center,
@@ -298,10 +282,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               ),
               SizedBox(height: 8.h),
               //Url
-              CustomText(text: 'URL',
-                  fontWeight: FontWeight.w500,
-                  fontsize: 16.sp,
-                  bottom: 8),
+              _label('URL'),
               CustomTextField(
                 controller: _urlCTRL,
                 hintText: 'Type URL',
@@ -309,10 +290,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
               ),
               SizedBox(height: 8.h),
               // Note
-              CustomText(text: 'Note',
-                  fontWeight: FontWeight.w500,
-                  fontsize: 16.sp,
-                  bottom: 8),
+              _label('Note'),
               CustomTextField(
                 controller: _noteCTRL,
                 maxLines: 2,
@@ -355,9 +333,24 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
   }
 
   Future<void> _createEvent() async {
+    String? error;
     if (_typeCTRL.text.trim().isEmpty) {
+      error = "Please enter event title";
+    } else if (_startsDateCTRL.text.isEmpty || _startsTimeCTRL.text.isEmpty) {
+      error = "Please select start date and time";
+    } else if (_endsDateCTRL.text.isEmpty || _endsTimeCTRL.text.isEmpty) {
+      error = "Please select end date and time";
+    } else {
+      final start = _combineDateAndTime(_startsDateCTRL.text, _startsTimeCTRL.text);
+      final end = _combineDateAndTime(_endsDateCTRL.text, _endsTimeCTRL.text);
+      if (start != null && end != null &&
+          !DateTime.parse(end).isAfter(DateTime.parse(start))) {
+        error = "End time must be after start time";
+      }
+    }
+    if (error != null) {
       Fluttertoast.showToast(
-        msg: "Please enter event title",
+        msg: error,
         toastLength: Toast.LENGTH_SHORT,
         gravity: ToastGravity.BOTTOM,
       );
@@ -390,7 +383,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
         "startsAt": startDateTimeStr,
         "endsAt": endDateTimeStr,
         "repeatFunction": _selectedRepeat ?? "Never",
-        "url": _urlCTRL.text.trim(),
+        "url": _normalizeUrl(_urlCTRL.text),
         "note": _noteCTRL.text.trim(),
       };
 
@@ -423,6 +416,33 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
         textColor: Colors.white,
       );
     }
+  }
+
+  /// URL is optional; "example.com" is sent as "https://example.com"
+  /// because the server only accepts full URLs.
+  String _normalizeUrl(String raw) {
+    final url = raw.trim();
+    if (url.isEmpty) return '';
+    final hasScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(url);
+    return hasScheme ? url : 'https://$url';
+  }
+
+  /// Field label; required ones end with a red *.
+  Widget _label(String text, {bool required = false}) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 8.h),
+      child: Text.rich(
+        TextSpan(
+          text: text,
+          style: GoogleFonts.poppins(
+              fontSize: 16.sp, fontWeight: FontWeight.w500, color: Colors.black),
+          children: [
+            if (required)
+              const TextSpan(text: ' *', style: TextStyle(color: Colors.red)),
+          ],
+        ),
+      ),
+    );
   }
 
   String? _combineDateAndTime(String dateStr, String timeStr) {

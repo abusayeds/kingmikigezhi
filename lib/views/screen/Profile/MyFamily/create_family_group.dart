@@ -169,7 +169,7 @@ class _CreateFamilyGroupState extends State<CreateFamilyGroup> {
                             : () => _createFamily(),
                         text: _familyController.isCreating.value
                             ? "Creating..."
-                            : "Create Family",
+                            : "Create",
                         textColor: Colors.white,
                       )),
                 ],

@@ -87,9 +87,9 @@ class _MemberProfileDetailsScreenState
       case 'Spous':
         return 'Spouse';
       case 'ChildStephanie':
-        return 'Child Stephanie';
+        return 'Child';
       case 'ChildSophia':
-        return 'Child Sophia';
+        return 'Grandchild';
       case 'Other':
         return 'Other';
       default:

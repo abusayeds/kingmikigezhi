@@ -1,7 +1,7 @@
 class ApiConstants {
 // Production API. Dev tunnel: https://sabbir2001.ssh.bd
- static const String baseUrl = 'https://api.daiwabuyi.com';
-//   static const String baseUrl = 'https://sabbir2001.ssh.bd';
+//  static const String baseUrl = 'https://api.daiwabuyi.com';
+   static const String baseUrl = 'https://sabbir2001.ssh.bd';
   static const String apiUrl = '$baseUrl/api/v1';
   //Refresh Token
   static const String refreshToken = '$apiUrl/auth/refresh';
@@ -45,6 +45,7 @@ class ApiConstants {
   static const String familyOwnerbyFamilyId = '$apiUrl/family-members/family/:familyId?role=OWNER';
   static const String removeFamilyMember = '$apiUrl/family-members/family/:familyId/user/:userId';
   static const String addOwner = '$apiUrl/family-members/add-owner';
+  static const String addConnectionsToFamily = '$apiUrl/family-members/add-connections';
 
 
 

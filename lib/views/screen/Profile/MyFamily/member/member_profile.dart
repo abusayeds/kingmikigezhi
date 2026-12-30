@@ -8,6 +8,7 @@ import 'package:event_sharing/utils/app_colors.dart';
 import 'package:event_sharing/utils/app_icons.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
+import 'package:event_sharing/views/screen/Profile/MyFamily/member/add_family_member_options.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -75,10 +76,9 @@ class _MyFamilyMemberAddScreenState extends State<MyFamilyMemberAddScreen> {
                       color: AppColors.buttonColor,
                     ),
                     child: InkWell(
-                        onTap: () {
-                          Get.toNamed(AppRoutes.createMemberProfileScreen,
-                              arguments: {'familyId': widget.familyId});
-                        },
+                        // #1 Search Connections, #2 Create Member.
+                        onTap: () => showAddFamilyMemberOptions(
+                            context, widget.familyId),
                         child: const Icon(Icons.add, color: Colors.white)),
                   ),
                 ],

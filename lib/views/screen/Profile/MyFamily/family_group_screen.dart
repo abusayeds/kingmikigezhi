@@ -364,7 +364,8 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
                 "What you want?",
                 style: AppStyles.fontSize18(color: AppColors.borderColor),
               ),
-              SizedBox(height: 20.h),
+              // Buttons sit at the bottom of the sheet.
+              const Spacer(),
               Row(
                 children: [
                   Expanded(
@@ -377,9 +378,8 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
                       style: ElevatedButton.styleFrom(
                         minimumSize: const Size(double.infinity, 58),
                         backgroundColor: AppColors.primaryColor,
-                        side: BorderSide(width: 1, color: AppColors.greyColor),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
+                          borderRadius: BorderRadius.circular(100.r),
                         ),
                       ),
                       child: FittedBox(
@@ -388,15 +388,11 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            SvgPicture.asset(
-                              AppIcons.eyeIcon,
-                              width: 18.w,
-                              height: 18.h,
-                              color: Colors.white,
-                            ),
-                            SizedBox(width: 4.w),
+                            Icon(Icons.edit_outlined,
+                                size: 18.sp, color: Colors.white),
+                            SizedBox(width: 6.w),
                             Text(
-                              'Update Family',
+                              'Update',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppStyles.fontSize12(
@@ -431,15 +427,11 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            SvgPicture.asset(
-                              AppIcons.delete,
-                              width: 18.w,
-                              height: 18.h,
-                              color: Colors.white,
-                            ),
-                            SizedBox(width: 4.w),
+                            Icon(Icons.delete_outline,
+                                size: 18.sp, color: Colors.white),
+                            SizedBox(width: 6.w),
                             Text(
-                              'Delete Family',
+                              'Delete',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppStyles.fontSize12(
@@ -452,6 +444,7 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
                   ),
                 ],
               ),
+              SizedBox(height: 8.h + MediaQuery.of(context).padding.bottom),
             ],
           ),
         );

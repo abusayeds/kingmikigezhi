@@ -146,6 +146,11 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       if (!mounted) return;
       setState(() {
         _allFamilyMembers = members;
+        // "All" follows the new member list.
+        if (_isAll) {
+          _eventController.fetchCalendarEventsForAll(_memberIdsForAll());
+          return;
+        }
         // The selected person may have left the family: fall back to "Self".
         if (_selectedUserId.isNotEmpty &&
             !members.any((m) => m.userId == _selectedUserId)) {
@@ -175,7 +180,58 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
   Future<void> _onMemberChanged(String userId) async {
     if (userId == _selectedUserId) return;
     setState(() => _selectedUserId = userId);
-    await _eventController.fetchCalendarEvents(userId: userId);
+    if (userId == EventController.allMembersId) {
+      await _eventController.fetchCalendarEventsForAll(_memberIdsForAll());
+    } else {
+      await _eventController.fetchCalendarEvents(userId: userId);
+    }
+  }
+
+  /// "All" is chosen: everyone's events, each in its person's colour.
+  bool get _isAll => _selectedUserId == EventController.allMembersId;
+
+  List<String> _memberIdsForAll() => _memberOptions()
+      .map((o) => o.userId)
+      .where((id) => id.isNotEmpty)
+      .toList();
+
+  /// Colour of [ownerId] ('' or the user's own id = Self).
+  Color _ownerColor(String ownerId) {
+    final me = _currentUserId();
+    final id = (ownerId.isNotEmpty && ownerId == me) ? '' : ownerId;
+    return familyMemberColorFor(_memberOptions(), id);
+  }
+
+  /// Who [event] belongs to ('' = Self).
+  List<String> _ownersOf(Object event) {
+    if (event is HomeEventModel) return [event.ownerUserId];
+    if (event is EventModel) {
+      final owners = _eventController.calendarEventOwners[event.id ?? ''];
+      if (owners != null && owners.isNotEmpty) return owners;
+    }
+    return const [''];
+  }
+
+  /// Card background: the owner's colour under "All", else the chosen person's.
+  Color _colorForEvent(Object event) =>
+      _isAll ? _ownerColor(_ownersOf(event).first) : _selectedMemberColor;
+
+  /// Three small overlapping dots: the "All" marker.
+  Widget _allDots(double size, {Color? borderColor}) {
+    return SizedBox(
+      width: size * 2.2,
+      height: size,
+      child: Stack(
+        children: List.generate(
+          3,
+          (i) => Positioned(
+            left: i * size * 0.6,
+            child: familyMemberDot(familyMemberColor(i),
+                size: size, borderColor: borderColor),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Colour of the person chosen in the filter; event cards use it.
@@ -221,7 +277,23 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       tooltip: 'Filter calendar by family member',
       position: PopupMenuPosition.under,
       onSelected: _onMemberChanged,
-      itemBuilder: (context) => options
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: EventController.allMembersId,
+          child: Row(
+            children: [
+              if (_isAll)
+                Icon(Icons.check, size: 16.sp, color: AppColors.primaryColor)
+              else
+                SizedBox(width: 16.sp),
+              SizedBox(width: 8.w),
+              _allDots(10.w),
+              SizedBox(width: 8.w),
+              Text('All', style: TextStyle(fontSize: 13.sp)),
+            ],
+          ),
+        ),
+        ...options
           .asMap()
           .entries
           .map((entry) => (option: entry.value, color: familyMemberColor(entry.key)))
@@ -248,8 +320,8 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
                 ],
               ),
             ),
-          )
-          .toList(),
+          ),
+      ],
       child: Container(
         height: 26.h,
         constraints: BoxConstraints(maxWidth: 160.w),
@@ -261,12 +333,15 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            familyMemberDot(_selectedMemberColor,
-                size: 12.w, borderColor: Colors.white),
+            if (_isAll)
+              _allDots(12.w, borderColor: Colors.white)
+            else
+              familyMemberDot(_selectedMemberColor,
+                  size: 12.w, borderColor: Colors.white),
             SizedBox(width: 6.w),
             Flexible(
               child: Text(
-                current.label,
+                _isAll ? 'All' : current.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: Colors.white, fontSize: 11.sp),
@@ -315,7 +390,19 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
   }) {
     final eventCount = _getEventCountForDay(day);
     final hasEvents = eventCount > 0;
-    final dotCount = eventCount > 3 ? 3 : eventCount;
+    // "All": one dot per person with events that day, in their colour (max 3).
+    final List<Color> allColors = [];
+    if (_isAll && hasEvents) {
+      for (final e in _getEventsForDay(day)) {
+        for (final owner in _ownersOf(e)) {
+          final c = _ownerColor(owner);
+          if (!allColors.contains(c)) allColors.add(c);
+        }
+      }
+    }
+    final dotCount = _isAll
+        ? (allColors.length > 3 ? 3 : allColors.length)
+        : (eventCount > 3 ? 3 : eventCount);
 
     Color? fill;
     Color textColor = Colors.black;
@@ -369,9 +456,11 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
                       width: 5.w,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isSelected
-                            ? _selectedFill.withValues(alpha: 0.85)
-                            : AppColors.buttonColor,
+                        color: _isAll
+                            ? allColors[index]
+                            : isSelected
+                                ? _selectedFill.withValues(alpha: 0.85)
+                                : AppColors.buttonColor,
                       ),
                     ),
                   ),
@@ -458,7 +547,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
         child: EventCardWidget(
           eventModel: event,
           width: double.infinity,
-          backgroundColor: _selectedMemberColor,
+          backgroundColor: _colorForEvent(event),
         ),
       );
     }
@@ -471,7 +560,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: _selectedMemberColor,
+        color: _colorForEvent(home),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(
@@ -543,7 +632,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
         // (see HomeEventModel.ownerUserId), or to their creator.
         final target =
             _selectedUserId.isEmpty ? _currentUserId() : _selectedUserId;
-        if (target.isNotEmpty && event.ownerUserId != target) {
+        if (!_isAll && target.isNotEmpty && event.ownerUserId != target) {
           continue;
         }
         if (event.startsAt != null) {
@@ -693,6 +782,22 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
               outsideDaysVisible: false,
             ),
             calendarBuilders: CalendarBuilders(
+              // The selected date's weekday is highlighted in the header.
+              dowBuilder: (context, day) {
+                final selected = _selectedDay != null &&
+                    day.weekday == _selectedDay!.weekday;
+                return Center(
+                  child: Text(
+                    DateFormat.E().format(day),
+                    style: TextStyle(
+                      color: selected
+                          ? AppColors.primaryColor
+                          : AppColors.colorA4B9DE,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
+                );
+              },
               defaultBuilder: (context, day, focusedDay) {
                 return _dayCell(
                   day: day,

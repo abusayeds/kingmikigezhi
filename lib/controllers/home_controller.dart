@@ -174,9 +174,11 @@ class HomeController extends GetxController implements GetxService {
         case 'Spouse':
           apiRelation = 'Spous';
           break;
+        case 'Child':
         case 'Child Stephanie':
           apiRelation = 'ChildStephanie';
           break;
+        case 'Grandchild':
         case 'Child Sophia':
           apiRelation = 'ChildSophia';
           break;

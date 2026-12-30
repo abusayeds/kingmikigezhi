@@ -119,6 +119,69 @@ class EventController extends GetxController {
   /// Family member whose events the calendar currently shows.
   /// Empty string means "Self" (the logged-in user).
   final RxString calendarMemberId = ''.obs;
+
+  /// [calendarMemberId] value meaning "All": Self + every family member.
+  static const String allMembersId = '*';
+
+  /// With "All": who each calendar event belongs to
+  /// (event id -> userIds, '' = Self), so the calendar can colour it.
+  final RxMap<String, List<String>> calendarEventOwners =
+      <String, List<String>>{}.obs;
+
+  List<String> _allMemberIds = const [];
+
+  String _calendarFeedUrl(String memberId) => memberId.isEmpty
+      ? '${ApiConstants.familyEventsByRelation('Self')}&page=1&limit=100'
+      : '${ApiConstants.familyEventsByMember(memberId)}&page=1&limit=100';
+
+  /// "All": the events of Self and of every family member in [memberIds],
+  /// each tagged with its owner(s) in [calendarEventOwners].
+  Future<void> fetchCalendarEventsForAll(List<String> memberIds) async {
+    _allMemberIds = List<String>.from(memberIds);
+    final wasAll = calendarMemberId.value == allMembersId;
+    calendarMemberId.value = allMembersId;
+    // Coming from one person: drop their list now, so it is not shown in
+    // the wrong colours while everyone's events load.
+    if (!wasAll) {
+      calendarEventOwners.clear();
+      calendarEvents.clear();
+    }
+    isLoadingCalendar.value = calendarEvents.isEmpty;
+    try {
+      final ids = <String>['', ...memberIds.where((id) => id.trim().isNotEmpty).toSet()];
+      final results = await Future.wait(ids.map((id) async {
+        try {
+          final response = await apiService.get(_calendarFeedUrl(id));
+          if (response['success'] == true) {
+            final List<dynamic> data = response['data'] ?? [];
+            return (owner: id, events: data.map((j) => EventModel.fromJson(j)).toList());
+          }
+        } catch (_) {}
+        return (owner: id, events: <EventModel>[]);
+      }));
+      // The user picked one person while this was loading.
+      if (calendarMemberId.value != allMembersId) return;
+
+      final list = <EventModel>[];
+      final owners = <String, List<String>>{};
+      for (final r in results) {
+        for (final e in r.events) {
+          final key = (e.id == null || e.id!.isEmpty) ? 'idx${list.length}' : e.id!;
+          if (!owners.containsKey(key)) {
+            owners[key] = [];
+            list.add(e);
+          }
+          if (!owners[key]!.contains(r.owner)) owners[key]!.add(r.owner);
+        }
+      }
+      calendarEventOwners.assignAll(owners);
+      calendarEvents.value = list;
+    } catch (e) {
+      debugPrint("Error fetching calendar events (all): $e");
+    } finally {
+      isLoadingCalendar.value = false;
+    }
+  }
   final RxBool isLoadingCalendar = false.obs;
 
   /// Events for the calendar.
@@ -130,7 +193,15 @@ class EventController extends GetxController {
   /// loads the logged-in user's own events.
   Future<void> fetchCalendarEvents({String? userId}) async {
     final memberId = (userId ?? calendarMemberId.value).trim();
+    // A plain refresh while "All" is shown keeps showing everyone.
+    if (memberId == allMembersId) {
+      return fetchCalendarEventsForAll(_allMemberIds);
+    }
+    // Another person: drop the previous list so it is not shown in the new
+    // person's colour while theirs loads.
+    if (calendarMemberId.value != memberId) calendarEvents.clear();
     calendarMemberId.value = memberId;
+    calendarEventOwners.clear();
 
     isLoadingCalendar.value = calendarEvents.isEmpty;
     try {
@@ -138,9 +209,7 @@ class EventController extends GetxController {
 
       // Self -> own events via the relationship feed (never ambiguous).
       // A specific member -> that person's events via the by-member feed.
-      final url = memberId.isEmpty
-          ? '${ApiConstants.familyEventsByRelation('Self')}&page=1&limit=100'
-          : '${ApiConstants.familyEventsByMember(memberId)}&page=1&limit=100';
+      final url = _calendarFeedUrl(memberId);
 
       final response = await apiService.get(url);
       // The user picked someone else while this was loading: drop the stale

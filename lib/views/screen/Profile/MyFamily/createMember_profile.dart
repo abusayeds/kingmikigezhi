@@ -7,6 +7,7 @@ import 'package:event_sharing/utils/phone_utils.dart';
 import 'package:event_sharing/utils/relationship_label.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/skillItem.dart';
+import 'package:event_sharing/views/geo/widgets/country_state_city_picker.dart';
 import 'package:event_sharing/views/screen/AddEvent/InnerWidget/dotted_border_container.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -36,26 +37,35 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
   File? selectedImage;
   String? _selectedRelationship;
 
-  // API relationShip values
+  // API relationShip values, shown as Child, Spouse, Grandchild, Other
+  // (see relationshipLabel).
   final List<String> relationshipList = [
-    'Spous',
     'ChildStephanie',
+    'Spous',
     'ChildSophia',
     'Other',
   ];
+
+  // Birthday: picked from dropdowns (same as Edit Account).
+  String? selectedDay;
+  String? selectedMonth;
+  String? selectedYear;
+  final List<String> _days =
+      List.generate(31, (i) => (i + 1).toString().padLeft(2, '0'));
+  final List<String> _months =
+      List.generate(12, (i) => (i + 1).toString().padLeft(2, '0'));
+  final List<String> _years =
+      List.generate(100, (i) => (DateTime.now().year - i).toString());
+
+  // Location: picked with the Country / State / City picker.
+  String locationCountry = '';
+  String locationState = '';
+  String locationCity = '';
 
   late FamilyController _familyController;
   late AuthController _authController;
   String? familyId;
 
-  final TextEditingController birthDayYearController = TextEditingController();
-  final TextEditingController birthDayMonthController = TextEditingController();
-  final TextEditingController birthDayDayController = TextEditingController();
-
-  final TextEditingController locationCountryController =
-      TextEditingController();
-  final TextEditingController locationStateController = TextEditingController();
-  final TextEditingController locationCityController = TextEditingController();
   final TextEditingController phoneNumberController = TextEditingController();
 
   final TextEditingController emailController = TextEditingController();
@@ -102,12 +112,6 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
 
   @override
   void dispose() {
-    birthDayYearController.dispose();
-    birthDayMonthController.dispose();
-    birthDayDayController.dispose();
-    locationCountryController.dispose();
-    locationStateController.dispose();
-    locationCityController.dispose();
     phoneNumberController.dispose();
     emailController.dispose();
     passwordController.dispose();
@@ -198,190 +202,97 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                       ],
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Relationship',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
+                  _label('Relationship'),
+                  _dropdownField<String>(
+                    value: _selectedRelationship,
+                    hint: 'Select Relationship',
+                    items: relationshipList
+                        .map((value) => DropdownMenuItem<String>(
+                              value: value,
+                              child: Text(relationshipLabel(value)),
+                            ))
+                        .toList(),
+                    onChanged: (newValue) =>
+                        setState(() => _selectedRelationship = newValue),
                   ),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 20.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.fillColor,
-                      borderRadius: BorderRadius.circular(8.r),
-                      border:
-                          Border.all(color: AppColors.primaryColor, width: 1),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: _selectedRelationship,
-                        dropdownColor: AppColors.fillColor,
-                        menuWidth: 240.w,
-                        borderRadius: BorderRadius.circular(8.r),
-                        hint: Text('Select RelationShip',
-                            style: AppStyles.fontSize14(
-                                color: AppColors.color414141)),
-                        icon: SvgPicture.asset(
-                          AppIcons.downArrowIcon,
-                          width: 16.w,
-                          color: AppColors.primaryColor,
-                        ),
-                        isExpanded: true,
-                        items: relationshipList.map((String value) {
-                          return DropdownMenuItem<String>(
-                            value: value,
-                            child: Text(
-                              relationshipLabel(value),
-                              style: const TextStyle(color: Colors.black),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (newValue) {
-                          setState(() => _selectedRelationship = newValue);
-                        },
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Account Id',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Account Id'),
                   CustomTextField(
                     controller: accountIdController,
                     hintText: '20103200',
+                    fillHeight: true,
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Full Name',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Full Name'),
                   CustomTextField(
                     controller: fullNameController,
                     hintText: 'Mahafujer',
+                    fillHeight: true,
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Last Name',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Last Name'),
                   CustomTextField(
                     controller: lastNameController,
                     hintText: 'Rahman',
+                    fillHeight: true,
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Public Display name',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Public Display name'),
                   CustomTextField(
                     controller: displayNameController,
                     hintText: 'Public',
+                    fillHeight: true,
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Gender',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Gender'),
                   _buildGenderSelector(),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Birthday',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Birthday'),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      SizedBox(
-                        width: 108.w,
-                        child: CustomTextField(
-                          controller: birthDayDayController,
-                          hintText: 'Day',
-                          keyboardType: TextInputType.number,
-                          sufixicons: Padding(
-                            padding: EdgeInsets.only(right: 12.w),
-                            child: SvgPicture.asset(
-                              AppIcons.downArrowIcon,
-                              width: 16.w,
-                              color: AppColors.primaryColor,
-                            ),
-                          ),
+                      Expanded(
+                        child: _birthdayDropdown(
+                          hint: 'Day',
+                          value: selectedDay,
+                          items: _days,
+                          onChanged: (v) => setState(() => selectedDay = v),
                         ),
                       ),
-                      SizedBox(
-                        width: 108.w,
-                        child: CustomTextField(
-                          controller: birthDayMonthController,
-                          hintText: 'Month',
-                          keyboardType: TextInputType.number,
-                          sufixicons: Padding(
-                            padding: EdgeInsets.only(right: 12.w),
-                            child: SvgPicture.asset(
-                              AppIcons.downArrowIcon,
-                              width: 16.w,
-                              color: AppColors.primaryColor,
-                            ),
-                          ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: _birthdayDropdown(
+                          hint: 'Month',
+                          value: selectedMonth,
+                          items: _months,
+                          onChanged: (v) => setState(() => selectedMonth = v),
                         ),
                       ),
-                      SizedBox(
-                        width: 108.w,
-                        child: CustomTextField(
-                          controller: birthDayYearController,
-                          hintText: 'Year',
-                          keyboardType: TextInputType.number,
-                          sufixicons: Padding(
-                            padding: EdgeInsets.only(right: 12.w),
-                            child: SvgPicture.asset(
-                              AppIcons.downArrowIcon,
-                              width: 16.w,
-                              color: AppColors.primaryColor,
-                            ),
-                          ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: _birthdayDropdown(
+                          hint: 'Year',
+                          value: selectedYear,
+                          items: _years,
+                          onChanged: (v) => setState(() => selectedYear = v),
                         ),
                       ),
                     ],
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Email',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Email'),
                   CustomTextField(
                     keyboardType: TextInputType.emailAddress,
                     controller: emailController,
                     hintText: 'Rahman@gmail.com',
+                    fillHeight: true,
                     prifixicon: _prefixIcon(AppIcons.mailIcon),
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.h),
-                    child: Text('Phone Number',
-                        style:
-                            AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  ),
+                  _label('Phone Number'),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.fillColor,
-                          border: Border.all(
-                              width: 1.w, color: AppColors.primaryColor),
-                          borderRadius: BorderRadius.circular(8.r),
-                        ),
+                        height: AppStyles.standardHeight,
+                        decoration: _fieldDecoration,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             SizedBox(
-                              height: 55.h,
+                              height: AppStyles.standardHeight,
                               child: CountryCodePicker(
                                 showFlag: true,
                                 hideMainText: true,
@@ -401,8 +312,8 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.only(right: 5.w),
-                              child: const Icon(Icons.arrow_drop_down_sharp),
+                              padding: EdgeInsets.only(right: 8.w),
+                              child: _dropdownArrow,
                             ),
                           ],
                         ),
@@ -413,61 +324,25 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                           controller: phoneNumberController,
                           keyboardType: TextInputType.phone,
                           hintText: AppStrings.phoneNumberHintText,
+                          fillHeight: true,
+                          validator: (_) => null,
                           onChanged: _onPhoneNumberChanged,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 8.h),
-                  Text('Location',
-                      style: AppStyles.fontSize16(fontWeight: FontWeight.w600)),
-                  SizedBox(height: 8.h),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      SizedBox(
-                        width: 108.w,
-                        child: CustomTextField(
-                          controller: locationCountryController,
-                          hintText: 'Country',
-                          sufixicons: Padding(
-                            padding: EdgeInsets.only(right: 12.w),
-                            child: SvgPicture.asset(
-                              AppIcons.downArrowIcon,
-                              width: 16.w,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 108.w,
-                        child: CustomTextField(
-                          controller: locationStateController,
-                          hintText: 'State',
-                          sufixicons: Padding(
-                            padding: EdgeInsets.only(right: 12.w),
-                            child: SvgPicture.asset(
-                              AppIcons.downArrowIcon,
-                              width: 16.w,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 108.w,
-                        child: CustomTextField(
-                          controller: locationCityController,
-                          hintText: 'City',
-                          sufixicons: Padding(
-                            padding: EdgeInsets.only(right: 12.w),
-                            child: SvgPicture.asset(
-                              AppIcons.downArrowIcon,
-                              width: 16.w,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  // Country, State / Province and City dropdowns.
+                  CountryStateCityPicker(
+                    initialCountry: locationCountry,
+                    initialState: locationState,
+                    initialCity: locationCity,
+                    onChanged: (country, state, city) {
+                      setState(() {
+                        locationCountry = country?.name ?? '';
+                        locationState = state?.name ?? '';
+                        locationCity = city?.name ?? '';
+                      });
+                    },
                   ),
                   SizedBox(height: 10.h),
                   DottedBorderContainer(
@@ -496,16 +371,10 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                       final years =
                                           _authController.editOptionYears;
                                       return Container(
-                                        height: 52.h,
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 8),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                              color: AppColors.borderColor),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          color: AppColors.fillColor,
-                                        ),
+                                        height: AppStyles.standardHeight,
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 12.w),
+                                        decoration: _fieldDecoration,
                                         child: DropdownButtonHideUnderline(
                                           child: DropdownButton<String>(
                                             icon: SvgPicture.asset(
@@ -516,13 +385,11 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                               ),
                                             ),
                                             isExpanded: true,
+                                            style: _fieldTextStyle,
                                             value: _selectedStartYear,
                                             hint: Text(
                                               'Year',
-                                              style: TextStyle(
-                                                color: AppColors.color414141,
-                                                fontSize: 14.sp,
-                                              ),
+                                              style: _fieldHintStyle,
                                             ),
                                             items: years
                                                 .map((y) =>
@@ -556,16 +423,10 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                       final programs =
                                           _authController.editOptionPrograms;
                                       return Container(
-                                        height: 52.h,
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 8),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                              color: AppColors.borderColor),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          color: AppColors.fillColor,
-                                        ),
+                                        height: AppStyles.standardHeight,
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 12.w),
+                                        decoration: _fieldDecoration,
                                         child: DropdownButtonHideUnderline(
                                           child: DropdownButton<String>(
                                             icon: SvgPicture.asset(
@@ -576,13 +437,11 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                               ),
                                             ),
                                             isExpanded: true,
+                                            style: _fieldTextStyle,
                                             value: _selectedProgramId,
                                             hint: Text(
                                               'Program',
-                                              style: TextStyle(
-                                                color: AppColors.color414141,
-                                                fontSize: 14.sp,
-                                              ),
+                                              style: _fieldHintStyle,
                                             ),
                                             items: programs
                                                 .map((p) =>
@@ -650,6 +509,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                   fontWeight: FontWeight.w600)),
                           SizedBox(height: 8.h),
                           Container(
+                            width: double.infinity,
                             decoration: BoxDecoration(
                               color: AppColors.colorEDF2F4,
                               borderRadius:
@@ -713,35 +573,21 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                 : 'Active a separate family account',
                             textColor: AppColors.white,
                           ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 8.h),
-                            child: const Text('User Name',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w600)),
-                          ),
+                          _label('User Name'),
                           CustomTextField(
                             keyboardType: TextInputType.text,
                             controller: usernameController,
                             hintText: 'Type User Name',
+                            fillHeight: true,
                             prifixicon: _prefixIcon(AppIcons.mailIcon),
                           ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 8.h),
-                            child: const Text('Password',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w600)),
-                          ),
+                          _label('Password'),
                           CustomTextField(
                             controller: passwordController,
                             hintText: AppStrings.setNewPassword,
                             isPassword: true,
-                            prifixicon: Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w),
-                              child: SvgPicture.asset(
-                                AppIcons.lockIcon,
-                                color: AppColors.primaryColor,
-                              ),
-                            ),
+                            fillHeight: true,
+                            prifixicon: _prefixIcon(AppIcons.lockIcon),
                           ),
                           Padding(
                             padding: EdgeInsets.only(top: 4.h, bottom: 4.h),
@@ -753,23 +599,13 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                               ),
                             ),
                           ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 8.h),
-                            child: const Text('Confirm Password',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w600)),
-                          ),
+                          _label('Confirm Password'),
                           CustomTextField(
                             controller: confrimPasswordController,
                             hintText: AppStrings.confirmpasswords,
                             isPassword: true,
-                            prifixicon: Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w),
-                              child: SvgPicture.asset(
-                                AppIcons.lockIcon,
-                                color: AppColors.primaryColor,
-                              ),
-                            ),
+                            fillHeight: true,
+                            prifixicon: _prefixIcon(AppIcons.lockIcon),
                           ),
                         ],
                       ),
@@ -796,56 +632,125 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
     );
   }
 
+  // ── One look for every input on this form (same as Edit Account) ─────────
+
+  TextStyle get _fieldTextStyle =>
+      TextStyle(fontFamily: 'Poppins', fontSize: 13.sp, color: Colors.black);
+
+  TextStyle get _fieldHintStyle => TextStyle(
+      fontFamily: 'Poppins', fontSize: 13.sp, color: AppColors.hintColor);
+
+  BoxDecoration get _fieldDecoration => BoxDecoration(
+        color: AppColors.fillColor,
+        borderRadius: BorderRadius.circular(8.0),
+        border: Border.all(color: AppColors.primaryColor, width: 1.w),
+      );
+
+  Widget get _dropdownArrow => SvgPicture.asset(
+        AppIcons.downArrowIcon,
+        width: 16.w,
+        height: 16.w,
+        colorFilter: ColorFilter.mode(AppColors.primaryColor, BlendMode.srcIn),
+      );
+
+  Widget _label(String text) {
+    return Padding(
+      padding: EdgeInsets.only(top: 12.h, bottom: 6.h),
+      child: Text(text,
+          style: AppStyles.fontSize16(fontWeight: FontWeight.w600)),
+    );
+  }
+
+  Widget _dropdownField<T>({
+    required T? value,
+    required String hint,
+    required List<DropdownMenuItem<T>> items,
+    required ValueChanged<T?>? onChanged,
+    double? horizontalPadding,
+  }) {
+    return Container(
+      height: AppStyles.standardHeight,
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding ?? 16.w),
+      decoration: _fieldDecoration,
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          isExpanded: true,
+          value: value,
+          icon: _dropdownArrow,
+          iconSize: 16.w,
+          style: _fieldTextStyle,
+          dropdownColor: AppColors.fillColor,
+          borderRadius: BorderRadius.circular(8.0),
+          hint: Text(hint, style: _fieldHintStyle),
+          items: items,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+
+  Widget _birthdayDropdown({
+    required String hint,
+    required String? value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return _dropdownField<String>(
+      value: (value != null && items.contains(value)) ? value : null,
+      hint: hint,
+      horizontalPadding: 12.w,
+      items: items
+          .map((e) => DropdownMenuItem<String>(value: e, child: Text(e)))
+          .toList(),
+      onChanged: onChanged,
+    );
+  }
+
   Widget _buildGenderSelector() {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundColor,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.primaryColor, width: 1.w),
-      ),
+      height: AppStyles.standardHeight,
+      padding: EdgeInsets.symmetric(horizontal: 8.w),
+      decoration: _fieldDecoration,
       child: Row(
         children: [
-          Expanded(
-            child: Row(
-              children: [
-                Radio<String>(
-                  value: 'Male',
-                  groupValue: selectedGender,
-                  onChanged: (value) {
-                    setState(() => selectedGender = value!);
-                  },
-                ),
-                const Text('Male'),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Row(
-              children: [
-                Radio<String>(
-                  value: 'Female',
-                  groupValue: selectedGender,
-                  onChanged: (value) {
-                    setState(() => selectedGender = value!);
-                  },
-                ),
-                const Text('Female'),
-              ],
-            ),
-          ),
+          Expanded(child: _genderOption('Male')),
+          Expanded(child: _genderOption('Female')),
         ],
       ),
     );
   }
 
+  Widget _genderOption(String label) {
+    return InkWell(
+      onTap: () => setState(() => selectedGender = label),
+      borderRadius: BorderRadius.circular(8.r),
+      child: Row(
+        children: [
+          Radio<String>(
+            value: label,
+            groupValue: selectedGender,
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            activeColor: AppColors.primaryColor,
+            onChanged: (value) => setState(() => selectedGender = value!),
+          ),
+          SizedBox(width: 4.w),
+          Text(label, style: _fieldTextStyle),
+        ],
+      ),
+    );
+  }
+
+  /// Field icon at the same 20px size as the other icons in the app.
   Widget _prefixIcon(String icon) {
     return Padding(
-      padding: EdgeInsets.only(left: 8.w, right: 16.w),
+      padding: EdgeInsets.only(left: 14.w, right: 10.w),
       child: SvgPicture.asset(
         icon,
+        width: 20.w,
+        height: 20.w,
         fit: BoxFit.contain,
-        color: AppColors.primaryColor,
+        colorFilter: ColorFilter.mode(AppColors.primaryColor, BlendMode.srcIn),
       ),
     );
   }
@@ -939,13 +844,15 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
     final password = passwordController.text.trim();
     final confirmPassword = confrimPasswordController.text.trim();
 
-    final day = birthDayDayController.text.trim();
-    final month = birthDayMonthController.text.trim();
-    final year = birthDayYearController.text.trim();
+    final day = selectedDay ?? '';
+    final month = selectedMonth ?? '';
+    final year = selectedYear ?? '';
 
-    final country = locationCountryController.text.trim();
-    final state = locationStateController.text.trim();
-    final city = locationCityController.text.trim();
+    // Some countries have no states (or cities) in the picker's data; the
+    // server needs all three, so fall back to the next level up.
+    final country = locationCountry.trim();
+    final state = locationState.trim().isNotEmpty ? locationState.trim() : country;
+    final city = locationCity.trim().isNotEmpty ? locationCity.trim() : state;
 
     if (firstName.isEmpty ||
         lastName.isEmpty ||
@@ -957,9 +864,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
         day.isEmpty ||
         month.isEmpty ||
         year.isEmpty ||
-        country.isEmpty ||
-        state.isEmpty ||
-        city.isEmpty) {
+        country.isEmpty) {
       Get.snackbar('Error', 'Please fill all required fields',
           backgroundColor: Colors.red, colorText: Colors.white);
       return;
