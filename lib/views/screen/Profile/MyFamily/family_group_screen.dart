@@ -353,9 +353,10 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
             ),
             color: AppColors.backgroundColor,
           ),
-          height: 320,
+          // Sized to its content: no empty gap above the buttons.
           padding: const EdgeInsets.all(16),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(height: 20.h),
               Divider(thickness: 1, color: AppColors.greyColor),
@@ -364,8 +365,7 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
                 "What you want?",
                 style: AppStyles.fontSize18(color: AppColors.borderColor),
               ),
-              // Buttons sit at the bottom of the sheet.
-              const Spacer(),
+              SizedBox(height: 24.h),
               Row(
                 children: [
                   Expanded(

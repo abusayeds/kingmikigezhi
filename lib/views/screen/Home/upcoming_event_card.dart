@@ -1,3 +1,4 @@
+import 'package:event_sharing/helpers/app_date_format.dart';
 import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
 import 'package:flutter/material.dart';
@@ -38,10 +39,10 @@ class EventCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final schedule = eventModel?.schedule;
     final startDate = schedule?.registrationDate != null
-        ? DateFormat('dd MMM').format(schedule!.registrationDate!)
+        ? AppDateFormat.date(schedule!.registrationDate!)
         : '';
     final deadline = schedule?.deadline != null
-        ? DateFormat('d-M-yyyy').format(schedule!.deadline!)
+        ? AppDateFormat.date(schedule!.deadline!)
         : '';
     final location = (eventModel?.location ?? '').trim();
 
@@ -130,11 +131,11 @@ class EventCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                          child: _info(location.isNotEmpty ? location : 'N/A')),
+                          child: _info(location.isNotEmpty ? location : '-')),
                       SizedBox(width: 8.w),
                       Expanded(
                         child: _info(
-                            'Deadline: ${deadline.isNotEmpty ? deadline : 'N/A'}'),
+                            'Deadline: ${deadline.isNotEmpty ? deadline : '-'}'),
                       ),
                     ],
                   ),
@@ -159,14 +160,13 @@ class EventCard extends StatelessWidget {
   }
 
   Widget _startBadge(String date) {
+    // Pill instead of a fixed circle so any date format (Settings) fits.
     return Container(
-      width: 54.w,
-      height: 54.w,
-      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
         color: AppColors.primaryColor,
         border: Border.all(width: 1.w, color: Colors.white),
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(30.r),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

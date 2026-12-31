@@ -458,9 +458,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
                         shape: BoxShape.circle,
                         color: _isAll
                             ? allColors[index]
-                            : isSelected
-                                ? _selectedFill.withValues(alpha: 0.85)
-                                : AppColors.buttonColor,
+                            : _selectedMemberColor,
                       ),
                     ),
                   ),
@@ -478,7 +476,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     return Padding(
       padding: EdgeInsets.only(top: 12.h),
       child: SizedBox(
-        height: 160.h,
+        height: 125.h,
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -544,80 +542,22 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
     if (event is EventModel) {
       return GestureDetector(
         onTap: () => Get.toNamed(AppRoutes.eventDetailsScreen, arguments: event),
-        child: EventCardWidget(
-          eventModel: event,
+        child: EventCardWidget.fromEvent(
+          event,
           width: double.infinity,
-          backgroundColor: _colorForEvent(event),
+          borderColor: _colorForEvent(event),
         ),
       );
     }
     final home = event as HomeEventModel;
-    final time = [
-      if (home.startsAt != null) DateFormat('hh:mm a').format(home.startsAt!),
-      if (home.endsAt != null) DateFormat('hh:mm a').format(home.endsAt!),
-    ].join(' - ');
-    return Container(
+    return EventCardWidget(
+      title: home.title,
+      location: home.location,
+      start: home.startsAt,
+      end: home.endsAt,
+      note: home.note,
+      borderColor: _colorForEvent(home),
       width: double.infinity,
-      padding: EdgeInsets.all(12.w),
-      decoration: BoxDecoration(
-        color: _colorForEvent(home),
-        borderRadius: BorderRadius.circular(16.r),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16.r),
-            child: EventCoverImage(
-              url: null,
-              width: 125.w,
-              height: 125.h,
-              borderRadius: 16.r,
-            ),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  home.title ?? 'Home event',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
-                ),
-                SizedBox(height: 12.h),
-                if ((home.location ?? '').isNotEmpty) _homeInfo(home.location!),
-                if (time.isNotEmpty) ...[
-                  SizedBox(height: 8.h),
-                  _homeInfo(time),
-                ],
-                if ((home.note ?? '').isNotEmpty) ...[
-                  SizedBox(height: 8.h),
-                  _homeInfo(home.note!),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _homeInfo(String text) {
-    return Row(
-      children: [
-        SvgPicture.asset(AppIcons.dotIconForFamily),
-        SizedBox(width: 10.w),
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10.sp, color: Colors.black),
-          ),
-        ),
-      ],
     );
   }
 
@@ -636,13 +576,16 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
           continue;
         }
         if (event.startsAt != null) {
-          _eventsMap.putIfAbsent(_dayKey(event.startsAt!), () => []).add(event);
-        }
-        if (event.endsAt != null && event.startsAt != null) {
+          // A range event (e.g. 1st to 5th) is on every day of the range.
           final startKey = _dayKey(event.startsAt!);
-          final endKey = _dayKey(event.endsAt!);
-          if (endKey != startKey) {
-            _eventsMap.putIfAbsent(endKey, () => []).add(event);
+          var endKey = event.endsAt == null ? startKey : _dayKey(event.endsAt!);
+          if (endKey.isBefore(startKey)) endKey = startKey;
+          var day = startKey;
+          var guard = 0;
+          while (!day.isAfter(endKey) && guard < 400) {
+            _eventsMap.putIfAbsent(day, () => []).add(event);
+            day = day.add(const Duration(days: 1));
+            guard++;
           }
         }
       }

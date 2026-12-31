@@ -765,7 +765,7 @@ class _MapScreenState extends State<MapScreen> {
                               decoration: InputDecoration(
                                 labelText: _isLoadingStates
                                     ? 'Loading states...'
-                                    : 'State / Province',
+                                    : 'State',
                                 border: const OutlineInputBorder(),
                                 prefixIcon: _isLoadingStates
                                     ? Padding(

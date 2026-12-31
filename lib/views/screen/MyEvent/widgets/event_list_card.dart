@@ -1,3 +1,4 @@
+import 'package:event_sharing/helpers/app_date_format.dart';
 import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/helpers/event_actions.dart';
 import 'package:event_sharing/helpers/personal_history.dart';
@@ -31,11 +32,16 @@ class EventListCard extends StatelessWidget {
     this.forceOwnerActions = false,
   });
 
+  static String _dash(String? v) {
+    final t = (v ?? '').trim();
+    return t.isEmpty ? '-' : t;
+  }
+
   @override
   Widget build(BuildContext context) {
     final deadline = event.schedule?.deadline == null
         ? ''
-        : DateFormat('d-M-yyyy').format(event.schedule!.deadline!);
+        : AppDateFormat.date(event.schedule!.deadline!);
     final cost = event.schedule?.cost;
     final history = personalHistoryLabel(event);
 
@@ -96,10 +102,9 @@ class EventListCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if ((event.schedule?.eventType ?? '').isNotEmpty)
-                              _info(event.schedule!.eventType!),
-                            if ((event.location ?? '').trim().isNotEmpty)
-                              _info(event.location!.trim()),
+                            // Fixed layout; '-' when a value is empty.
+                            _info(_dash(event.schedule?.eventType)),
+                            _info(_dash(event.location)),
                           ],
                         ),
                       ),
@@ -107,8 +112,8 @@ class EventListCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (cost != null) _info('Cost: \$$cost'),
-                          if (deadline.isNotEmpty) _info('Deadline: $deadline'),
+                          _info('Cost: ${cost != null ? '\$$cost' : '-'}'),
+                          _info('Deadline: ${deadline.isNotEmpty ? deadline : '-'}'),
                         ],
                       ),
                     ],

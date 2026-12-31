@@ -45,6 +45,29 @@ class _NewInvitationScreenState extends State<NewInvitationScreen> {
     }
   }
 
+  static String _dash(dynamic v) {
+    final t = (v ?? '').toString().trim();
+    return t.isEmpty ? '-' : t;
+  }
+
+  /// "• Label: value" line on the person card.
+  Widget _infoLine(String label, String value) {
+    return Row(
+      children: [
+        SvgPicture.asset(AppIcons.dotIconForFamily),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            '$label: $value',
+            style: AppStyles.fontSize10(color: AppColors.color414141),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,34 +136,29 @@ class _NewInvitationScreenState extends State<NewInvitationScreen> {
                                   ),
                                 ),
                                 SizedBox(height: 8.h),
+                                // Same card info as the Connections tab;
+                                // '-' when a value is empty.
                                 Row(
                                   children: [
-                                    SvgPicture.asset(AppIcons.dotIconForFamily),
-                                    const SizedBox(width: 4),
                                     Expanded(
-                                      child: Text(
-                                        requester['email'] ?? 'N/A',
-                                        style: AppStyles.fontSize10(
-                                          color: AppColors.color414141,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
+                                        flex: 3,
+                                        child: _infoLine(
+                                        'Account ID',
+                                            _dash(requester['accountId']))),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                        flex: 2,
+                                        child: _infoLine(
+                                            'Contribution',
+                                            _dash(requester['contributionScore'] ??
+                                                0))),
                                   ],
                                 ),
-                                SizedBox(height: 8.h),
-                                Row(
-                                  children: [
-                                    SvgPicture.asset(AppIcons.dotIconForFamily),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      "Username: ${requester['username'] ?? 'N/A'}",
-                                      style: AppStyles.fontSize10(
-                                        color: AppColors.color414141,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                SizedBox(height: 6.h),
+                                _infoLine(
+                                    'Phone', _dash(requester['phoneNumber'])),
+                                SizedBox(height: 6.h),
+                                _infoLine('Email', _dash(requester['email'])),
                               ],
                             ),
                           ),

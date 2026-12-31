@@ -463,7 +463,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         _buildGeoDropdownField<CityState>(
           value: _selectedState,
           items: _states,
-          hint: _isLoadingStates ? 'Loading states...' : 'State / Province',
+          hint: _isLoadingStates ? 'Loading states...' : 'State',
           isLoading: _isLoadingStates,
           onChanged: (!_isLoadingStates && _states.isNotEmpty)
               ? _onStateChanged

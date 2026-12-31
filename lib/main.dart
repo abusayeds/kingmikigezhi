@@ -1,3 +1,4 @@
+import 'package:event_sharing/helpers/app_date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -28,6 +29,7 @@ void main() async {
     ),
   );
   Map<String, Map<String, String>> languages = await di.init();
+  await AppDateFormat.init();
   runApp(MyApp(
     languages: languages,
   ));

@@ -1,3 +1,4 @@
+import 'package:event_sharing/helpers/app_date_format.dart';
 import 'package:event_sharing/helpers/app_feedback.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/custom_button.dart';
@@ -231,7 +232,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
     final parsed = DateTime.tryParse(round['deadline']?.toString() ?? '');
     final date = parsed == null
         ? 'No deadline'
-        : DateFormat('d-M-yyyy').format(parsed.toLocal());
+        : AppDateFormat.date(parsed);
     final cost = num.tryParse(round['cost']?.toString() ?? '') ?? 0;
     final costText =
         cost == cost.roundToDouble() ? cost.toInt().toString() : '$cost';

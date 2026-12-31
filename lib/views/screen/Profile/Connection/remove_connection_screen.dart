@@ -54,6 +54,24 @@ class _AddedConneectionScreenState extends State<AddedConneectionScreen> {
     }
   }
 
+  /// "• Label: value" line on the connection card.
+  Widget _infoLine(String label, String value) {
+    return Row(
+      children: [
+        SvgPicture.asset(AppIcons.dotIconForFamily),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            '$label: $value',
+            style: AppStyles.fontSize10(color: AppColors.color414141),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -112,8 +130,15 @@ class _AddedConneectionScreenState extends State<AddedConneectionScreen> {
                       final firstName = peer['firstName'] ?? 'Unknown';
                       final lastName = peer['lastName'] ?? '';
                       final fullName = '$firstName $lastName'.trim();
-                      final email = peer['email'] ?? 'N/A';
-                      final username = peer['username'] ?? 'N/A';
+                      String dash(dynamic v) {
+                        final t = (v ?? '').toString().trim();
+                        return t.isEmpty ? '-' : t;
+                      }
+                      final email = dash(peer['email']);
+                      final phone = dash(peer['phoneNumber']);
+                      final accountId = dash(peer['accountId']);
+                      final contribution =
+                          dash(peer['contributionScore'] ?? 0);
 
                       return Padding(
                         padding: EdgeInsets.symmetric(
@@ -151,45 +176,27 @@ class _AddedConneectionScreenState extends State<AddedConneectionScreen> {
                                           ),
                                         ),
                                         const SizedBox(height: 8),
+                                        // Account ID + contribution, then
+                                        // phone and email ('-' when empty).
                                         Row(
                                           children: [
-                                            SvgPicture.asset(
-                                              AppIcons.dotIconForFamily,
-                                            ),
-                                            const SizedBox(width: 4),
                                             Expanded(
-                                              child: Text(
-                                                'Username: $username',
-                                                style:
-                                                    AppStyles.fontSize10(
-                                                  color:
-                                                      AppColors.color414141,
-                                                ),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
+                                              flex: 3,
+                                              child: _infoLine(
+                                              'Account ID', accountId),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              flex: 2,
+                                              child: _infoLine('Contribution',
+                                                  contribution),
                                             ),
                                           ],
                                         ),
-                                        const SizedBox(height: 8),
-                                        Row(
-                                          children: [
-                                            SvgPicture.asset(
-                                              AppIcons.dotIconForFamily,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Expanded(
-                                              child: Text(
-                                                'Email: $email',
-                                                style:
-                                                    AppStyles.fontSize10(
-                                                  color:
-                                                      AppColors.color414141,
-                                                ),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                        const SizedBox(height: 6),
+                                        _infoLine('Phone', phone),
+                                        const SizedBox(height: 6),
+                                        _infoLine('Email', email),
                                       ],
                                     ),
                                   ),

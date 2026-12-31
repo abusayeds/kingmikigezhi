@@ -1,3 +1,4 @@
+import 'package:event_sharing/helpers/app_date_format.dart';
 import 'package:event_sharing/helpers/route_args.dart';
 import 'package:event_sharing/utils/api_constants.dart';
 import 'package:event_sharing/utils/app_strings.dart';
@@ -101,7 +102,7 @@ class _MemberProfileDetailsScreenState
     if (dateStr == null || dateStr.isEmpty) return 'N/A';
     try {
       final date = DateTime.parse(dateStr);
-      return '${date.day}-${date.month}-${date.year}';
+      return AppDateFormat.calendarDate(date);
     } catch (e) {
       return dateStr;
     }

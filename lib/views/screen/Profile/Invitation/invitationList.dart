@@ -47,11 +47,12 @@ class _InvitationlistState extends State<Invitationlist> {
             onPressed: () => Get.back(),
           ),
         ),
-        title: CustomText(
-          text: 'Invitation',
-          fontWeight: FontWeight.w500,
-          fontsize: 18.sp,
-        ),
+        // Title carries the total number of invitations.
+        title: Obx(() => CustomText(
+              text: 'Invitation (${_invitationController.receivedTotal.value})',
+              fontWeight: FontWeight.w500,
+              fontsize: 18.sp,
+            )),
         centerTitle: true,
       ),
       body: Obx(() {
@@ -70,12 +71,7 @@ class _InvitationlistState extends State<Invitationlist> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: const Text(
-                      'All the people who has invited you!'),
-                ),
-                SizedBox(height: 8.h),
+
                 Expanded(
                   child: invitations.isEmpty
                       ? PullToRefresh.empty(
@@ -113,10 +109,11 @@ class _InvitationlistState extends State<Invitationlist> {
                                     .trim();
                             final profilePicture =
                                 sender['profilePicture']?.toString() ?? '';
+                            final rawAccountId =
+                                (sender['accountId'] ?? '').toString().trim();
+                            // '-' when the value is empty.
                             final accountId =
-                                sender['accountId']?.toString() ??
-                                    sender['id']?.toString() ??
-                                    '';
+                                rawAccountId.isEmpty ? '-' : rawAccountId;
                             final contributionScore =
                                 sender['contributionScore']?.toString() ??
                                     '0';

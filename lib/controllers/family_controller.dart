@@ -391,7 +391,7 @@ class FamilyController extends GetxController {
     required String city,
     required String email,
     required String password,
-    required String username,
+    String? username,
     required String relationShip,
     List<String>? skills,
     bool isIndependent = false,
@@ -414,7 +414,7 @@ class FamilyController extends GetxController {
         'city': city,
         'email': email,
         'password': password,
-        'username': username,
+        if (username != null && username.isNotEmpty) 'username': username,
         'relationShip': relationShip,
         'skills': skills ?? <String>[],
         'isIndependent': isIndependent,
@@ -459,6 +459,54 @@ class FamilyController extends GetxController {
       update();
       Fluttertoast.showToast(
         msg: "Failed to add family member: $e",
+        toastLength: Toast.LENGTH_LONG,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return false;
+    }
+  }
+
+  /// Hand the family over: the chosen member becomes owner and the current
+  /// owner goes back to member.
+  Future<bool> transferOwnership({
+    required String familyId,
+    required String newOwnerUserId,
+  }) async {
+    try {
+      isLoading.value = true;
+      update();
+      final response = await apiService.patch(
+        ApiConstants.transferOwnership,
+        body: {'familyId': familyId, 'newOwnerUserId': newOwnerUserId},
+      );
+      isLoading.value = false;
+      update();
+      if (response != null && response['success'] == true) {
+        Fluttertoast.showToast(
+          msg: response['message'] ?? 'Ownership transferred',
+          toastLength: Toast.LENGTH_LONG,
+          gravity: ToastGravity.BOTTOM,
+        );
+        await fetchFamilyMembers(familyId, showErrorToast: false);
+        await fetchFamilyMembers(familyId, isOwner: true, showErrorToast: false);
+        return true;
+      }
+      Fluttertoast.showToast(
+        msg: (response is Map ? response['message'] : null)?.toString() ??
+            'Could not transfer ownership',
+        toastLength: Toast.LENGTH_LONG,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return false;
+    } catch (e) {
+      isLoading.value = false;
+      update();
+      Fluttertoast.showToast(
+        msg: 'Failed to transfer ownership: $e',
         toastLength: Toast.LENGTH_LONG,
         gravity: ToastGravity.BOTTOM,
         backgroundColor: Colors.red,
@@ -541,6 +589,10 @@ class FamilyController extends GetxController {
 
         familyMembers.removeWhere((member) => member.userId == userId);
         familyOwners.removeWhere((member) => member.userId == userId);
+        // Deleting an owner only moves them back to the member list:
+        // reload both tabs.
+        await fetchFamilyMembers(familyId, showErrorToast: false);
+        await fetchFamilyMembers(familyId, isOwner: true, showErrorToast: false);
         return true;
       }
 

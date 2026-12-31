@@ -1,3 +1,5 @@
+import 'package:event_sharing/controllers/auth_controller.dart';
+import 'package:event_sharing/views/screen/Profile/MyFamily/owner/transfer_ownership_screen.dart';
 import 'package:event_sharing/utils/app_images.dart';
 import 'package:event_sharing/utils/relationship_label.dart';
 import 'package:event_sharing/views/base/app_remote_image.dart';
@@ -164,10 +166,43 @@ class _OwnerMemberAddScreenState extends State<OwnerMemberAddScreen> {
                 },
               );
             }),
+            // Transfer Ownership: only an owner of this family sees it.
+            Obx(() {
+              final me = _myUserId();
+              final isOwner = me.isNotEmpty &&
+                  _familyController.familyOwners.any((o) => o.userId == me);
+              final familyId = widget.familyId ?? '';
+              if (!isOwner || familyId.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: EdgeInsets.fromLTRB(8.w, 16.h, 8.w, 24.h),
+                child: ElevatedButton.icon(
+                  onPressed: () => Get.to(
+                      () => TransferOwnershipScreen(familyId: familyId)),
+                  icon: const Icon(Icons.swap_horiz, color: Colors.white),
+                  label: Text('Transfer Ownership',
+                      style: AppStyles.fontSize14(color: Colors.white)),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: Size(double.infinity, 50.h),
+                    backgroundColor: AppColors.primaryColor,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(100.r)),
+                  ),
+                ),
+              );
+            }),
           ],
         ),
       ),
     );
+  }
+
+  String _myUserId() {
+    try {
+      return (Get.find<AuthController>().userProfile.value?['id'] ?? '')
+          .toString();
+    } catch (_) {
+      return '';
+    }
   }
 
   //=========================>>>>> Delete Custom BottomSheet    <<<================================

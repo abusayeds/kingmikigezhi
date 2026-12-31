@@ -17,12 +17,16 @@ class CountryStateCityPicker extends StatefulWidget {
   final String? initialState;
   final String? initialCity;
 
+  /// Show a red * after "Country" (a required field on that form).
+  final bool countryRequired;
+
   const CountryStateCityPicker({
     super.key,
     this.onChanged,
     this.initialCountry,
     this.initialState,
     this.initialCity,
+    this.countryRequired = false,
   });
 
   @override
@@ -197,7 +201,7 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _fieldLabel('Country'),
+        _fieldLabel('Country', required: widget.countryRequired),
         _box(DropdownButtonFormField<Country>(
           key: ValueKey('country-${_selectedCountry?.id}'),
           initialValue: _selectedCountry,
@@ -212,7 +216,7 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
               .toList(),
           onChanged: _onCountryChanged,
         )),
-        _fieldLabel('State / Province'),
+        _fieldLabel('State'),
         if (_loadingStates)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
@@ -278,13 +282,16 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
   // so they use the same fill, border, radius and label treatment: a bold
   // label above the field rather than a floating Material label.
 
-  Widget _fieldLabel(String text) {
+  Widget _fieldLabel(String text, {bool required = false}) {
     // Same spacing as the other labels on the edit profile form.
+    final style = AppStyles.fontSize16(fontWeight: FontWeight.w600);
     return Padding(
       padding: EdgeInsets.only(top: 12.h, bottom: 6.h),
-      child: Text(
-        text,
-        style: AppStyles.fontSize16(fontWeight: FontWeight.w600),
+      child: Text.rich(
+        TextSpan(text: text, style: style, children: [
+          if (required)
+            TextSpan(text: ' *', style: style.copyWith(color: Colors.red)),
+        ]),
       ),
     );
   }

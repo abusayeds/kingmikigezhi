@@ -66,7 +66,11 @@ class _PersonalInformationScreenState
         final accountId = profile?['accountId'] ?? '';
         final firstName = profile?['firstName'] ?? '';
         final lastName = profile?['lastName'] ?? '';
-        final username = profile?['username'] ?? '';
+        // Public display name: @username, default @first.last.
+        final rawUsername = (profile?['username'] ?? '').toString().trim();
+        final username = rawUsername.isNotEmpty
+            ? '@$rawUsername'
+            : '@${[profile?['firstName'] ?? '', profile?['lastName'] ?? ''].map((e) => e.toString().trim()).where((e) => e.isNotEmpty).join('.')}';
         final gender = profile?['gender'] ?? '';
         final birthDate = profile?['birthDate'] ?? '';
         final email = profile?['email'] ?? '';

@@ -1,3 +1,4 @@
+import 'package:event_sharing/helpers/app_date_format.dart';
 import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/controllers/home_controller.dart';
 import 'package:event_sharing/helpers/feed_search_query.dart';
@@ -253,7 +254,7 @@ class _SearchEventScreenState extends State<SearchEventScreen> {
                                       SizedBox(width: 5.w),
                                       CustomText(
                                         text: event.schedule?.registrationDate != null 
-                                          ? "${event.schedule!.registrationDate!.hour}:${event.schedule!.registrationDate!.minute.toString().padLeft(2, '0')}"
+                                          ? AppDateFormat.time(event.schedule!.registrationDate!)
                                           : 'N/A',
                                         fontsize: 10.sp,
                                       ),

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 import '../utils/api_constants.dart';
+import '../helpers/app_date_format.dart';
 
 class SettingsController extends GetxController {
   final SharedPreferences sharedPreferences;
@@ -48,6 +49,7 @@ class SettingsController extends GetxController {
       if (response != null && response['success'] == true) {
         final data = response['data'] ?? {};
         dateTimeFormat.value = data['dateTimeFormat'] ?? '';
+        AppDateFormat.remember(dateTimeFormat.value);
         timeZone.value = data['timeZone'] ?? '';
         currency.value = data['currency'] ?? '';
         notifications.value = data['notifications'] ?? '';
@@ -128,6 +130,7 @@ class SettingsController extends GetxController {
       isSaving.value = false;
 
       if (response != null && response['success'] == true) {
+        AppDateFormat.remember(dateTimeFormat.value);
         Fluttertoast.showToast(
           msg: response['message'] ?? 'Settings saved successfully!',
           gravity: ToastGravity.BOTTOM,

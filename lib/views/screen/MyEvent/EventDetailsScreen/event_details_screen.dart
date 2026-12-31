@@ -1,3 +1,4 @@
+import 'package:event_sharing/helpers/app_date_format.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/controllers/home_controller.dart';
@@ -445,10 +446,6 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       AppFeedback.validation('This event is missing an ID. Please reopen it.');
       return;
     }
-    if (_isOwner) {
-      AppFeedback.info('You created this event, so Apply is not needed.');
-      return;
-    }
     if (_hasApplied || _isApplying) return;
 
     setState(() => _isApplying = true);
@@ -832,13 +829,13 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   String? _formatDateOnly(dynamic value) {
     if (value == null) return null;
     if (value is DateTime) {
-      return DateFormat('yyyy-MM-dd').format(value.toUtc());
+      return AppDateFormat.date(value);
     }
     final raw = value.toString().trim();
     if (raw.isEmpty) return null;
     final parsed = DateTime.tryParse(raw);
     if (parsed != null) {
-      return DateFormat('yyyy-MM-dd').format(parsed.toUtc());
+      return AppDateFormat.date(parsed);
     }
     // Fallback for ISO strings like 2026-06-22T09:28:46.091Z
     if (raw.length >= 10 && RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(raw)) {
@@ -1050,12 +1047,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
   String _formatDate(DateTime? date) {
     if (date == null) return 'N/A';
-    return DateFormat('d-M-yyyy').format(date);
+    return AppDateFormat.date(date);
   }
 
   String _formatTime(DateTime? date) {
     if (date == null) return 'N/A';
-    return DateFormat('h:mm a').format(date);
+    return AppDateFormat.time(date);
   }
 
   @override
@@ -1132,7 +1129,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               // The event name is the link to the event portal (when one is
               // saved); tapping it opens the portal in the browser.
               Builder(builder: (_) {
-                final portal = event!.eventPortal?.trim() ?? '';
+                // Registration portal first; fall back to the event portal.
+                final reg = event!.registrationPortal?.trim() ?? '';
+                final portal =
+                    reg.isNotEmpty ? reg : (event!.eventPortal?.trim() ?? '');
                 final hasPortal = portal.isNotEmpty;
                 final color =
                     hasPortal ? AppColors.primaryColor : Colors.black;
@@ -1329,7 +1329,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     isExpanded: true,
                     value: _selectedGroupIndex.clamp(0, _groups.length - 1),
                     style: AppStyles.fontSize14(
-                        color: AppColors.primaryColor, fontWeight: FontWeight.w600),
+                        color: Colors.black, fontWeight: FontWeight.w600),
                     icon: SvgPicture.asset(
                       AppIcons.downArrowIcon,
                       width: 16.w,
@@ -1397,19 +1397,6 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                                           ),
                                         ),
                                       ),
-                                      _editableCheckBox(
-                                        checked: isIncluded,
-                                        onTap: () {
-                                          setState(() {
-                                            if (isIncluded) {
-                                              _includedRoundKeys.remove(key);
-                                            } else {
-                                              _includedRoundKeys.add(key);
-                                            }
-                                            _recalculateTotal();
-                                          });
-                                        },
-                                      ),
                                     ],
                                   ),
                                   SizedBox(height: 10.h),
@@ -1468,6 +1455,21 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                                                   style: AppStyles.fontSize12(
                                                     fontWeight: FontWeight.w600,
                                                   ),
+                                                ),
+                                                SizedBox(width: 8.w),
+                                                // Include check box right behind the amount.
+                                                _editableCheckBox(
+                                                  checked: isIncluded,
+                                                  onTap: () {
+                                                    setState(() {
+                                                      if (isIncluded) {
+                                                        _includedRoundKeys.remove(key);
+                                                      } else {
+                                                        _includedRoundKeys.add(key);
+                                                      }
+                                                      _recalculateTotal();
+                                                    });
+                                                  },
                                                 ),
                                               ],
                                             ),
@@ -1667,31 +1669,39 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     fontSize: 12.sp, color: AppColors.color414141),
               ),
               SizedBox(height: 24.h),
-              // Any signed-in user may edit and verify this event.
-              CustomButton(
-                borderColor: AppColors.buttonColor,
-                onTap: _openEditAndVerify,
-                text: "Edit & Verify",
-                color: AppColors.fillColor,
-                textColor: Colors.black,
+              // Edit & Verify (anyone) and Apply share one line.
+              Row(
+                children: [
+                  Expanded(
+                    child: CustomButton(
+                      borderColor: AppColors.buttonColor,
+                      onTap: _openEditAndVerify,
+                      text: "Edit & Verify",
+                      color: AppColors.fillColor,
+                      textColor: Colors.black,
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: CustomButton(
+                      onTap: _applyToEvent,
+                      loading: _isApplying,
+                      enabled: !_hasApplied,
+                      text: _hasApplied ? "Applied" : "Apply",
+                      textColor: Colors.white,
+                      color: _hasApplied
+                          ? AppColors.greyColor
+                          : AppColors.buttonColor,
+                      borderColor: _hasApplied
+                          ? AppColors.greyColor
+                          : AppColors.buttonColor,
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(height: 12.h),
-              if (!_isOwner) ...[
-                CustomButton(
-                  onTap: _applyToEvent,
-                  loading: _isApplying,
-                  enabled: !_hasApplied,
-                  text: _hasApplied ? "Applied" : "Apply",
-                  textColor: Colors.white,
-                  color: _hasApplied
-                      ? AppColors.greyColor
-                      : AppColors.buttonColor,
-                  borderColor: _hasApplied
-                      ? AppColors.greyColor
-                      : AppColors.buttonColor,
-                ),
-              ] else ...[
-                // Only the creator can delete.
+              // Only the event creator sees (and can use) Delete.
+              if (_isOwner) ...[
+                SizedBox(height: 12.h),
                 CustomButton(
                   color: AppColors.colorD9A951,
                   borderColor: AppColors.colorD9A951,
@@ -1821,21 +1831,21 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             ]),
             SizedBox(width: 5.w),
             Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(label, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
-                  _editableCheckBox(checked: checked, onTap: onChanged),
-                ],
-              ),
+              child: Text(label, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
             ),
           ],
         ),
         SizedBox(height: 5.h),
+        // The include check box sits right behind the amount.
         Padding(
           padding: EdgeInsets.only(left: 17.w),
-          child: Text(value, style: AppStyles.fieldContent(color: Colors.grey.shade600)),
+          child: Row(
+            children: [
+              Text(value, style: AppStyles.fieldContent(color: Colors.grey.shade600)),
+              SizedBox(width: 8.w),
+              _editableCheckBox(checked: checked, onTap: onChanged),
+            ],
+          ),
         ),
       ],
     );

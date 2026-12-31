@@ -1,3 +1,4 @@
+import 'package:event_sharing/helpers/app_date_format.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:event_sharing/controllers/contribution_controller.dart';
 import 'package:event_sharing/views/base/custom_text_field.dart';
@@ -54,7 +55,7 @@ class _MyContributionScreenState extends State<MyContributionScreen> {
     if (deadline == null) return '-';
     try {
       final dt = DateTime.parse(deadline);
-      return DateFormat('d-M-yyyy').format(dt);
+      return AppDateFormat.date(dt);
     } catch (_) {
       return deadline;
     }

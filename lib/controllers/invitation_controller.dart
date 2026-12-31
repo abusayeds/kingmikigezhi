@@ -18,6 +18,9 @@ class InvitationController extends GetxController {
 
   // ── Received Invitations ──────────────────────────────────────
   final RxList<dynamic> receivedInvitations = <dynamic>[].obs;
+
+  /// Total received invitations (from the list's meta, else the list size).
+  final RxInt receivedTotal = 0.obs;
   final RxBool isLoadingReceived = false.obs;
 
   // ── Sent Invitations ──────────────────────────────────────────
@@ -65,6 +68,9 @@ class InvitationController extends GetxController {
           await apiService.get(ApiConstants.getReceiveInvitation);
       if (response != null && response['success'] == true) {
         receivedInvitations.value = response['data'] ?? [];
+        final meta = response['meta'];
+        final total = meta is Map ? int.tryParse('${meta['total'] ?? ''}') : null;
+        receivedTotal.value = total ?? receivedInvitations.length;
       }
     } catch (e) {
       debugPrint('fetchReceivedInvitations error: $e');

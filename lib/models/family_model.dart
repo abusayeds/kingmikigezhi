@@ -171,6 +171,7 @@ class FamilyMemberUser {
   final String username;
   final String email;
   final String? profilePicture;
+  final String? phoneNumber;
 
   FamilyMemberUser({
     required this.id,
@@ -179,6 +180,7 @@ class FamilyMemberUser {
     this.username = '',
     required this.email,
     this.profilePicture,
+    this.phoneNumber,
   });
 
   factory FamilyMemberUser.fromJson(Map<String, dynamic> json) {
@@ -191,6 +193,7 @@ class FamilyMemberUser {
       profilePicture: MediaUrlUtils.resolve(
         json['profilePicture'] ?? json['image'],
       ),
+      phoneNumber: json['phoneNumber']?.toString(),
     );
   }
 }

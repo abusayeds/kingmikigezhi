@@ -1,3 +1,4 @@
+import 'package:event_sharing/controllers/settings_controller.dart';
 import 'package:event_sharing/controllers/auth_controller.dart';
 import 'package:event_sharing/controllers/family_controller.dart';
 import 'package:event_sharing/controllers/home_controller.dart';
@@ -40,6 +41,8 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _authController.fetchUserProfile();
+      // Date time format from Settings, used by every date on screen.
+      Get.find<SettingsController>().fetchSettings();
       _homeController.fetchUpcomingEvents();
       _notificationController.getNotifications();
       _loadFamilyMembersForFilter();

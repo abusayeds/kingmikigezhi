@@ -202,7 +202,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                       ],
                     ),
                   ),
-                  _label('Relationship'),
+                  _label('Relationship', required: true),
                   _dropdownField<String>(
                     value: _selectedRelationship,
                     hint: 'Select Relationship',
@@ -215,33 +215,46 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                     onChanged: (newValue) =>
                         setState(() => _selectedRelationship = newValue),
                   ),
+                  // Account ID is given by the system and cannot be typed.
                   _label('Account Id'),
                   CustomTextField(
                     controller: accountIdController,
-                    hintText: '20103200',
+                    hintText: 'Auto-generated',
+                    readOnly: true,
                     fillHeight: true,
                   ),
-                  _label('Full Name'),
+                  _label('First Name', required: true),
                   CustomTextField(
                     controller: fullNameController,
-                    hintText: 'Mahafujer',
+                    hintText: 'First name',
                     fillHeight: true,
+                    onChanged: (_) => _syncDisplayName(),
                   ),
-                  _label('Last Name'),
+                  _label('Last Name', required: true),
                   CustomTextField(
                     controller: lastNameController,
-                    hintText: 'Rahman',
+                    hintText: 'Last name',
                     fillHeight: true,
+                    onChanged: (_) => _syncDisplayName(),
                   ),
                   _label('Public Display name'),
                   CustomTextField(
                     controller: displayNameController,
-                    hintText: 'Public',
+                    hintText: '@first.last',
                     fillHeight: true,
+                    onChanged: (_) => _displayNameEdited = true,
                   ),
-                  _label('Gender'),
-                  _buildGenderSelector(),
-                  _label('Birthday'),
+                  _label('Gender', required: true),
+                  _dropdownField<String>(
+                    value: selectedGender.isEmpty ? null : selectedGender,
+                    hint: 'Select Gender',
+                    items: const ['Male', 'Female']
+                        .map((g) =>
+                            DropdownMenuItem<String>(value: g, child: Text(g)))
+                        .toList(),
+                    onChanged: (v) => setState(() => selectedGender = v ?? ''),
+                  ),
+                  _label('Birthday', required: true),
                   Row(
                     children: [
                       Expanded(
@@ -272,7 +285,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                       ),
                     ],
                   ),
-                  _label('Email'),
+                  _label('Email', required: true),
                   CustomTextField(
                     keyboardType: TextInputType.emailAddress,
                     controller: emailController,
@@ -331,8 +344,9 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                       ),
                     ],
                   ),
-                  // Country, State / Province and City dropdowns.
+                  // Country, State and City dropdowns.
                   CountryStateCityPicker(
+                    countryRequired: true,
                     initialCountry: locationCountry,
                     initialState: locationState,
                     initialCity: locationCity,
@@ -581,7 +595,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                             fillHeight: true,
                             prifixicon: _prefixIcon(AppIcons.mailIcon),
                           ),
-                          _label('Password'),
+                          _label('Password', required: true),
                           CustomTextField(
                             controller: passwordController,
                             hintText: AppStrings.setNewPassword,
@@ -599,7 +613,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                               ),
                             ),
                           ),
-                          _label('Confirm Password'),
+                          _label('Confirm Password', required: true),
                           CustomTextField(
                             controller: confrimPasswordController,
                             hintText: AppStrings.confirmpasswords,
@@ -653,12 +667,26 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
         colorFilter: ColorFilter.mode(AppColors.primaryColor, BlendMode.srcIn),
       );
 
-  Widget _label(String text) {
+  /// Field title; required fields get a red *.
+  Widget _label(String text, {bool required = false}) {
+    final style = AppStyles.fontSize16(fontWeight: FontWeight.w600);
     return Padding(
       padding: EdgeInsets.only(top: 12.h, bottom: 6.h),
-      child: Text(text,
-          style: AppStyles.fontSize16(fontWeight: FontWeight.w600)),
+      child: Text.rich(TextSpan(text: text, style: style, children: [
+        if (required)
+          TextSpan(text: ' *', style: style.copyWith(color: Colors.red)),
+      ])),
     );
+  }
+
+  /// Public display name defaults to @first.last until the user types one.
+  bool _displayNameEdited = false;
+  void _syncDisplayName() {
+    if (_displayNameEdited) return;
+    final parts = [fullNameController.text.trim(), lastNameController.text.trim()]
+        .where((e) => e.isNotEmpty)
+        .toList();
+    displayNameController.text = parts.isEmpty ? '' : '@${parts.join('.')}';
   }
 
   Widget _dropdownField<T>({
@@ -703,41 +731,6 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
           .map((e) => DropdownMenuItem<String>(value: e, child: Text(e)))
           .toList(),
       onChanged: onChanged,
-    );
-  }
-
-  Widget _buildGenderSelector() {
-    return Container(
-      height: AppStyles.standardHeight,
-      padding: EdgeInsets.symmetric(horizontal: 8.w),
-      decoration: _fieldDecoration,
-      child: Row(
-        children: [
-          Expanded(child: _genderOption('Male')),
-          Expanded(child: _genderOption('Female')),
-        ],
-      ),
-    );
-  }
-
-  Widget _genderOption(String label) {
-    return InkWell(
-      onTap: () => setState(() => selectedGender = label),
-      borderRadius: BorderRadius.circular(8.r),
-      child: Row(
-        children: [
-          Radio<String>(
-            value: label,
-            groupValue: selectedGender,
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            activeColor: AppColors.primaryColor,
-            onChanged: (value) => setState(() => selectedGender = value!),
-          ),
-          SizedBox(width: 4.w),
-          Text(label, style: _fieldTextStyle),
-        ],
-      ),
     );
   }
 
@@ -837,9 +830,14 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
     final firstName = fullNameController.text.trim();
     final lastName = lastNameController.text.trim();
     final email = emailController.text.trim();
-    final username = usernameController.text.trim().isNotEmpty
-        ? usernameController.text.trim()
-        : accountIdController.text.trim();
+    // Login user name: the User Name field, else the public display name
+    // without "@"; when both are empty the server makes one (first.last).
+    final typedUser = usernameController.text.trim();
+    final displayUser = displayNameController.text
+        .trim()
+        .replaceFirst(RegExp(r'^@+'), '')
+        .replaceAll(RegExp(r'\s+'), '');
+    final username = typedUser.isNotEmpty ? typedUser : displayUser;
     final relationShip = _selectedRelationship;
     final password = passwordController.text.trim();
     final confirmPassword = confrimPasswordController.text.trim();
@@ -854,18 +852,25 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
     final state = locationState.trim().isNotEmpty ? locationState.trim() : country;
     final city = locationCity.trim().isNotEmpty ? locationCity.trim() : state;
 
-    if (firstName.isEmpty ||
-        lastName.isEmpty ||
-        email.isEmpty ||
-        username.isEmpty ||
-        password.isEmpty ||
-        relationShip == null ||
-        selectedGender.isEmpty ||
-        day.isEmpty ||
-        month.isEmpty ||
-        year.isEmpty ||
-        country.isEmpty) {
-      Get.snackbar('Error', 'Please fill all required fields',
+    // Name exactly which required (*) fields are still empty.
+    final missing = <String>[
+      if (relationShip == null) 'Relationship',
+      if (firstName.isEmpty) 'First Name',
+      if (lastName.isEmpty) 'Last Name',
+      if (selectedGender.isEmpty) 'Gender',
+      if (day.isEmpty || month.isEmpty || year.isEmpty) 'Birthday',
+      if (email.isEmpty) 'Email',
+      if (country.isEmpty) 'Country',
+      if (password.isEmpty) 'Password',
+      if (confirmPassword.isEmpty) 'Confirm Password',
+    ];
+    if (missing.isNotEmpty) {
+      Get.snackbar('Required fields', 'Please fill: ${missing.join(', ')}',
+          backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+    if (!GetUtils.isEmail(email)) {
+      Get.snackbar('Error', 'Please enter a valid email address',
           backgroundColor: Colors.red, colorText: Colors.white);
       return;
     }
@@ -908,8 +913,8 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
       city: city,
       email: email,
       password: password,
-      username: username,
-      relationShip: relationShip,
+      username: username.length >= 3 ? username : null,
+      relationShip: relationShip!,
       skills: skills,
       isIndependent: isIndependent,
       role: 'MEMBER',

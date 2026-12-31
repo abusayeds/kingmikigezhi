@@ -1,3 +1,4 @@
+import 'package:event_sharing/views/screen/AddEvent/InnerWidget/dotted_border_container.dart';
 import 'dart:io';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:event_sharing/controllers/auth_controller.dart';
@@ -211,7 +212,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _accountIdController.text = profile['accountId']?.toString() ?? '';
       _firstNameController.text = profile['firstName'] ?? '';
       _lastNameController.text = profile['lastName'] ?? '';
-      _usernameController.text = profile['username'] ?? '';
+      // Public display name is shown as @username; default @first.last.
+      final uname = (profile['username'] ?? '').toString().trim();
+      final first = (profile['firstName'] ?? '').toString().trim();
+      final last = (profile['lastName'] ?? '').toString().trim();
+      _usernameController.text = uname.isNotEmpty
+          ? '@$uname'
+          : '@${[first, last].where((e) => e.isNotEmpty).join('.')}';
       _emailController.text = profile['email'] ?? '';
       existingProfilePicture = profile['profilePicture'];
 
@@ -377,7 +384,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   _buildEditableTextField(
                     controller: _accountIdController,
                     hintText: 'Account ID',
-                    isEditable: true,
+                    // Account ID cannot be changed.
+                    isEditable: false,
                     onTap: () {},
                   ),
                   _label('First Name'),
@@ -402,7 +410,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     onTap: () {},
                   ),
                   _label('Gender'),
-                  _buildGenderSelector(),
+                  _dropdownField<String>(
+                    value: selectedGender.isEmpty ? null : selectedGender,
+                    hint: 'Select Gender',
+                    items: const ['Male', 'Female']
+                        .map((g) => DropdownMenuItem<String>(
+                            value: g, child: Text(g)))
+                        .toList(),
+                    onChanged: (v) => setState(() => selectedGender = v ?? ''),
+                  ),
                   _label('Birthday'),
                   Row(
                     children: [
@@ -514,7 +530,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       });
                     },
                   ),
-                  Column(
+                  SizedBox(height: 12.h),
+                  // Skill section in a dashed box, like the design.
+                  DottedBorderContainer(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _label('Skill'),
@@ -668,6 +689,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           SizedBox(height: 10.h),
                         ],
                       ),
+                    ),
+                  ),
                   SizedBox(height: 10.h),
                   Obx(() => CustomButton(
                         color: AppColors.buttonA47059,
@@ -786,43 +809,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  Widget _buildGenderSelector() {
-    // Same fill, border, radius and padding as the CustomTextField inputs
-    // above and below it, so the form reads as one consistent column.
-    return Container(
-      height: _fieldHeight,
-      padding: EdgeInsets.symmetric(horizontal: 8.w),
-      decoration: _fieldDecoration,
-      child: Row(
-        children: [
-          Expanded(child: _genderOption('Male')),
-          Expanded(child: _genderOption('Female')),
-        ],
-      ),
-    );
-  }
-
-  Widget _genderOption(String label) {
-    return InkWell(
-      onTap: () => setState(() => selectedGender = label),
-      borderRadius: BorderRadius.circular(8.r),
-      child: Row(
-        children: [
-          Radio<String>(
-            value: label,
-            groupValue: selectedGender,
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            activeColor: AppColors.primaryColor,
-            onChanged: (value) => setState(() => selectedGender = value!),
-          ),
-          SizedBox(width: 4.w),
-          Text(label, style: _fieldTextStyle),
-        ],
-      ),
-    );
-  }
-
   Future<void> _updateProfile() async {
     String genderApi = '';
     if (selectedGender == 'Male') {
@@ -853,7 +839,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       country: locationCountry,
       state: locationState,
       city: locationCity,
-      username: _usernameController.text.trim(),
+      username:
+          _usernameController.text.trim().replaceFirst(RegExp(r'^@+'), ''),
       accountId: _accountIdController.text.trim(),
       imagePath: selectedIMage?.path,
       skills: skills,
