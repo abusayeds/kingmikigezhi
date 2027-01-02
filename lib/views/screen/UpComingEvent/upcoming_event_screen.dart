@@ -75,7 +75,7 @@ class _UpcomingEventScreenState extends State<UpcomingEventScreen> {
         title: CustomText(
           text: AppStrings.upcomingEvent,
           fontsize: 18.sp,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
         centerTitle: true,
       ),

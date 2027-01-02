@@ -8,6 +8,7 @@ import 'package:event_sharing/views/base/custom_network_image.dart';
 import 'package:event_sharing/views/base/pull_to_refresh.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
 import 'package:flutter/material.dart';
+import 'package:event_sharing/views/base/custom_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -45,7 +46,7 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
         ),
         title: Text(
           'My Family',
-          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w500),
         ),
         centerTitle: true,
       ),
@@ -300,30 +301,20 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.grey.shade300,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      child:
-                          const Text('Cancel', style: TextStyle(color: Colors.black)),
+                    child: CustomButton(
+                      onTap: () => Navigator.pop(context, false),
+                      text: 'Cancel',
+                      color: AppColors.colorEDF2F4,
+                      borderColor: AppColors.buttonColor,
+                      textColor: Colors.black,
                     ),
                   ),
-                  SizedBox(width: 12.w),
+                  SizedBox(width: 16.w),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.buttonColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      child:
-                          const Text('Remove', style: TextStyle(color: Colors.white)),
+                    child: CustomButton(
+                      onTap: () => Navigator.pop(context, true),
+                      text: 'Remove',
+                      textColor: Colors.white,
                     ),
                   ),
                 ],
@@ -368,45 +359,26 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
               SizedBox(height: 24.h),
               Row(
                 children: [
+                  // Same buttons as every other form (client comment 12-31).
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
+                    child: CustomButton(
+                      icon: Icons.edit_outlined,
+                      text: 'Update',
+                      textColor: Colors.white,
+                      onTap: () {
                         Get.back();
                         Get.toNamed(AppRoutes.updateFamilyGroup,
                             arguments: {'familyId': familyId});
                       },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.edit_outlined,
-                                size: 18.sp, color: Colors.white),
-                            SizedBox(width: 6.w),
-                            Text(
-                              'Update',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppStyles.fontSize12(
-                                  color: AppColors.backgroundColor),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ),
-                  SizedBox(width: 10.w),
+                  SizedBox(width: 12.w),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () async {
+                    child: CustomButton(
+                      icon: Icons.delete_outline,
+                      text: 'Delete',
+                      textColor: Colors.white,
+                      onTap: () async {
                         Get.back();
                         final bool? result =
                             await _showCustomBottomSheet(context, memberName);
@@ -414,32 +386,6 @@ class _FamilyGroupScreenState extends State<FamilyGroupScreen> {
                           _familyController.deleteFamily(familyId);
                         }
                       },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.delete_outline,
-                                size: 18.sp, color: Colors.white),
-                            SizedBox(width: 6.w),
-                            Text(
-                              'Delete',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppStyles.fontSize12(
-                                  color: AppColors.backgroundColor),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ),
                 ],

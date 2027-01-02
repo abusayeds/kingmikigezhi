@@ -10,6 +10,7 @@ import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
 import 'package:event_sharing/views/screen/Profile/MyFamily/member/add_family_member_options.dart';
 import 'package:flutter/material.dart';
+import 'package:event_sharing/views/base/custom_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -212,68 +213,47 @@ class _MyFamilyMemberAddScreenState extends State<MyFamilyMemberAddScreen> {
             ),
             color: AppColors.backgroundColor,
           ),
-          height: 265,
           padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              SizedBox(height: 20.h),
-              Divider(thickness: 1, color: AppColors.greyColor),
-              SizedBox(height: 20.h),
-              Text("Delete",
-                  style: AppStyles.fontSize20(
-                      color: AppColors.primaryColor,
-                      fontWeight: FontWeight.w600)),
-              Text(
-                "Are you sure to delete this?",
-                style: AppStyles.fontSize18(color: AppColors.borderColor),
-              ),
-              SizedBox(height: 20.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Get.back(); // Close the bottom sheet
-                      },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.colorEDF2F4,
-                        side:
-                            BorderSide(width: 1, color: AppColors.primaryColor),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      child: Text(
-                        'Cancel',
-                        style:
-                            AppStyles.fontSize16(color: AppColors.primaryColor),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: 20.h),
+                Divider(thickness: 1, color: AppColors.greyColor),
+                SizedBox(height: 20.h),
+                Text("Delete",
+                    style: AppStyles.fontSize20(
+                        color: AppColors.primaryColor,
+                        fontWeight: FontWeight.w600)),
+                Text(
+                  "Are you sure to delete this?",
+                  style: AppStyles.fontSize18(color: AppColors.borderColor),
+                ),
+                SizedBox(height: 20.h),
+                // Same buttons as every other form (client comment 12-31).
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomButton(
+                        onTap: () => Get.back(),
+                        text: 'Cancel',
+                        color: AppColors.colorEDF2F4,
+                        borderColor: AppColors.buttonColor,
+                        textColor: Colors.black,
                       ),
                     ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).pop(true);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                      ),
-                      child: Text(
-                        'Yes',
-                        style: AppStyles.fontSize16(
-                            color: AppColors.backgroundColor),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: CustomButton(
+                        onTap: () => Navigator.of(context).pop(true),
+                        text: 'Yes',
+                        textColor: Colors.white,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -401,6 +381,13 @@ class _MyFamilyMemberAddScreenState extends State<MyFamilyMemberAddScreen> {
         ),
       ),
       builder: (BuildContext context) {
+        // Same buttons as every other form (client comment 12-31).
+        String memberId() => _familyController.familyMembers
+            .firstWhere(
+              (m) => '${m.user?.firstName} ${m.user?.lastName}' == memberName,
+              orElse: () => _familyController.familyMembers.first,
+            )
+            .userId;
         return Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.only(
@@ -409,170 +396,77 @@ class _MyFamilyMemberAddScreenState extends State<MyFamilyMemberAddScreen> {
             ),
             color: AppColors.backgroundColor,
           ),
-          height: 320, // increased height
           padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              SizedBox(height: 20.h),
-              Divider(thickness: 1, color: AppColors.greyColor),
-              SizedBox(height: 20.h),
-
-              Text(
-                "What you want?",
-                style: AppStyles.fontSize18(color: AppColors.borderColor),
-              ),
-
-              SizedBox(height: 20.h),
-
-              /// 🔹 First Row (2 buttons)
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Get.toNamed(AppRoutes.memberProfileDetailsScreen,
-                            arguments: {
-                              'userId': _familyController.familyMembers
-                                  .firstWhere(
-                                      (m) =>
-                                          '${m.user?.firstName} ${m.user?.lastName}' ==
-                                          memberName,
-                                      orElse: () =>
-                                          _familyController.familyMembers.first)
-                                  .userId
-                            });
-                      },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        side: BorderSide(width: 1, color: AppColors.greyColor),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SvgPicture.asset(
-                            AppIcons.eyeIcon,
-                            width: 24.w,
-                            height: 24.h,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 4.w),
-                          Text(
-                            'View Profile',
-                            style: AppStyles.fontSize14(
-                                color: AppColors.backgroundColor),
-                          ),
-                        ],
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: 20.h),
+                Divider(thickness: 1, color: AppColors.greyColor),
+                SizedBox(height: 20.h),
+                Text(
+                  "What you want?",
+                  style: AppStyles.fontSize18(color: AppColors.borderColor),
+                ),
+                SizedBox(height: 20.h),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: CustomButton(
+                        icon: Icons.visibility_outlined,
+                        text: 'View Profile',
+                        textColor: Colors.white,
+                        onTap: () {
+                          Get.toNamed(AppRoutes.memberProfileDetailsScreen,
+                              arguments: {'userId': memberId()});
+                        },
                       ),
                     ),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        Get.back(); // close option sheet first
-
-                        final bool? result =
-                            await _showCustomBottomSheet(context, memberName);
-
-                        if (result == true && widget.familyId != null) {
-                          // Get userId from the member by name
-                          final member =
-                              _familyController.familyMembers.firstWhere(
-                            (m) =>
-                                '${m.user?.firstName} ${m.user?.lastName}' ==
-                                memberName,
-                            orElse: () => _familyController.familyMembers.first,
-                          );
-                          if (member.userId.isNotEmpty) {
+                    SizedBox(height: 12.h),
+                    SizedBox(
+                      width: double.infinity,
+                      child: CustomButton(
+                        icon: Icons.delete_outline,
+                        text: 'Delete Profile',
+                        textColor: Colors.white,
+                        onTap: () async {
+                          final id = memberId();
+                          Get.back(); // close option sheet first
+                          final bool? result =
+                              await _showCustomBottomSheet(context, memberName);
+                          if (result == true &&
+                              widget.familyId != null &&
+                              id.isNotEmpty) {
                             await _familyController.removeFamilyMember(
                               familyId: widget.familyId!,
-                              userId: member.userId,
+                              userId: id,
                             );
                           }
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SvgPicture.asset(
-                            AppIcons.delete,
-                            width: 24.w,
-                            height: 24.h,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 4.w),
-                          Text(
-                            'Delete Profile',
-                            style: AppStyles.fontSize14(
-                                color: AppColors.backgroundColor),
-                          ),
-                        ],
+                        },
                       ),
                     ),
-                  ),
-                ],
-              ),
-
-              SizedBox(height: 15.h),
-
-              /// 🔹 Second Row (Add Owner Button - full width)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () async {
+                  ],
+                ),
+                SizedBox(height: 12.h),
+                CustomButton(
+                  icon: Icons.person_add_alt_1_outlined,
+                  text: 'Make Owner',
+                  textColor: Colors.white,
+                  onTap: () async {
+                    final id = memberId();
                     Get.back();
-                    if (widget.familyId != null) {
-                      final member = _familyController.familyMembers.firstWhere(
-                        (m) =>
-                            '${m.user?.firstName} ${m.user?.lastName}' ==
-                            memberName,
-                        orElse: () => _familyController.familyMembers.first,
+                    if (widget.familyId != null && id.isNotEmpty) {
+                      await _familyController.makeOwner(
+                        familyId: widget.familyId!,
+                        newOwnerUserId: id,
                       );
-                      if (member.userId.isNotEmpty) {
-                        await _familyController.makeOwner(
-                          familyId: widget.familyId!,
-                          newOwnerUserId: member.userId,
-                        );
-                      }
                     }
                   },
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 58),
-                    backgroundColor: AppColors.primaryColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_circle_outlined,
-                        color: Colors.white,
-                        size: 20.h,
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        'Make Owner',
-                        style: AppStyles.fontSize14(
-                            color: AppColors.backgroundColor),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

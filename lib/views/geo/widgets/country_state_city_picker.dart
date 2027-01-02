@@ -284,7 +284,7 @@ class _CountryStateCityPickerState extends State<CountryStateCityPicker> {
 
   Widget _fieldLabel(String text, {bool required = false}) {
     // Same spacing as the other labels on the edit profile form.
-    final style = AppStyles.fontSize16(fontWeight: FontWeight.w600);
+    final style = AppStyles.formLabel();
     return Padding(
       padding: EdgeInsets.only(top: 12.h, bottom: 6.h),
       child: Text.rich(

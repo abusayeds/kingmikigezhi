@@ -36,7 +36,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       appBar: AppBar(
         title: CustomText(
           text: AppStrings.changePassword,
-          fontsize: 18.h,
+          fontsize: 18.sp,
           fontWeight: FontWeight.w500,
         ),
         centerTitle: true,

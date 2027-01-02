@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:event_sharing/utils/style.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
@@ -142,9 +143,7 @@ class _CreateFamilyGroupState extends State<CreateFamilyGroup> {
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Family Name',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
+                    child: Text('Family Name', style: AppStyles.formLabel()),
                   ),
                   CustomTextField(
                     controller: familyNameController,
@@ -152,9 +151,7 @@ class _CreateFamilyGroupState extends State<CreateFamilyGroup> {
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: 8.h),
-                    child: const Text('Description',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
+                    child: Text('Description', style: AppStyles.formLabel()),
                   ),
                   CustomTextField(
                     controller: descriptionController,

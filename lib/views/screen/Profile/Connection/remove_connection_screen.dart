@@ -277,53 +277,33 @@ class _AddedConneectionScreenState extends State<AddedConneectionScreen> {
                 ),
               ),
               Text(
-                "Are you sure to remove $connectionName ??",
+                "Are you sure you want to remove $connectionName?",
+                textAlign: TextAlign.center,
                 style: AppStyles.fontSize18(color: AppColors.borderColor),
               ),
               SizedBox(height: 20.h),
               Row(
                 children: [
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
+                    child: CustomButton(
+                      onTap: () {
                         Get.back();
                       },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.colorEDF2F4,
-                        side: BorderSide(width: 1, color: AppColors.greyColor),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      child: Text(
-                        'Cancel',
-                        style: AppStyles.fontSize16(
-                          color: AppColors.primaryColor,
-                        ),
-                      ),
+                      text: 'Cancel',
+                      color: AppColors.colorEDF2F4,
+                      borderColor: AppColors.buttonColor,
+                      textColor: Colors.black,
                     ),
                   ),
                   SizedBox(width: 16.w),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
+                    child: CustomButton(
+                      onTap: () {
                         connectionController.removeConnection(connectionId);
                         Get.back();
                       },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                      ),
-                      child: Text(
-                        'Yes',
-                        style: AppStyles.fontSize16(
-                          color: AppColors.backgroundColor,
-                        ),
-                      ),
+                      text: 'Yes',
+                      textColor: Colors.white,
                     ),
                   ),
                 ],

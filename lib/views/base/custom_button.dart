@@ -19,6 +19,7 @@ class CustomButton extends StatelessWidget {
         this.enabled = true,
         this.width,
         this.height,
+        this.icon,
         this.textColor});
   final Function() onTap;
   final String text;
@@ -31,6 +32,9 @@ class CustomButton extends StatelessWidget {
   final Color? textColor;
   final EdgeInsetsGeometry padding;
   final TextStyle? textStyle;
+
+  /// Optional icon before the text (same size and colour as the text).
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +65,22 @@ class CustomButton extends StatelessWidget {
               color: Colors.white,
             ),
           )
-              : CustomText(
-              text: text,
-              fontWeight: FontWeight.w500,
-              fontsize: 16.sp,
-              color: textColor ?? Colors.black),
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 20.sp, color: textColor ?? Colors.black),
+                      SizedBox(width: 8.w),
+                    ],
+                    Flexible(
+                      child: CustomText(
+                          text: text,
+                          fontWeight: FontWeight.w500,
+                          fontsize: 16.sp,
+                          color: textColor ?? Colors.black),
+                    ),
+                  ],
+                ),
         ));
   }
 }

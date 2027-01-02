@@ -6,6 +6,7 @@ import 'package:event_sharing/utils/app_images.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/app_remote_image.dart';
 import 'package:flutter/material.dart';
+import 'package:event_sharing/views/base/custom_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -101,31 +102,20 @@ class _TransferOwnershipScreenState extends State<TransferOwnershipScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size(double.infinity, 48.h),
-                        side: BorderSide(color: AppColors.primaryColor),
-                        backgroundColor: AppColors.fillColor,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(100.r)),
-                      ),
-                      child: Text('Cancel',
-                          style: TextStyle(color: AppColors.primaryColor)),
+                    child: CustomButton(
+                      onTap: () => Navigator.of(ctx).pop(false),
+                      text: 'Cancel',
+                      color: AppColors.colorEDF2F4,
+                      borderColor: AppColors.buttonColor,
+                      textColor: Colors.black,
                     ),
                   ),
                   SizedBox(width: 12.w),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: Size(double.infinity, 48.h),
-                        backgroundColor: AppColors.primaryColor,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(100.r)),
-                      ),
-                      child: const Text('Yes',
-                          style: TextStyle(color: Colors.white)),
+                    child: CustomButton(
+                      onTap: () => Navigator.of(ctx).pop(true),
+                      text: 'Yes',
+                      textColor: Colors.white,
                     ),
                   ),
                 ],
@@ -226,7 +216,7 @@ class _TransferOwnershipScreenState extends State<TransferOwnershipScreen> {
         ),
         centerTitle: true,
         title: Text('Transfer family Ownership to',
-            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w600)),
+            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w500)),
       ),
       body: Padding(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),

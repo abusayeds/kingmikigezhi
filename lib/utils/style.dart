@@ -24,6 +24,16 @@ class AppStyles {
         fontWeight: fontWeight ?? FontWeight.w600);
   }
 
+  /// Title above a form field. Every form in the app uses this one style
+  /// (client comment 12-31: same title font size and type on all screens).
+  static TextStyle formLabel({Color? color}) {
+    return TextStyle(
+        fontFamily: 'Poppins',
+        color: color ?? Colors.black,
+        fontSize: 14.sp,
+        fontWeight: FontWeight.w600);
+  }
+
   // Field Content: same size as title, but not bold
   static TextStyle fieldContent(
       {Color? color, FontWeight? fontWeight, double? letterSpacing}) {

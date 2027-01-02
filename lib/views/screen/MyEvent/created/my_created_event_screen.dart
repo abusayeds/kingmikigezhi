@@ -115,7 +115,7 @@ class _MyCreatedEventScreenState extends State<MyCreatedEventScreen> {
           onPressed: Get.back,
         ),
         title: Text('My Event',
-            style: AppStyles.fontSize18(fontWeight: FontWeight.w600)),
+            style: AppStyles.fontSize18(fontWeight: FontWeight.w500)),
         centerTitle: true,
       ),
       body: body,

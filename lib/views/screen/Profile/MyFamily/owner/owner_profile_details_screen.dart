@@ -10,6 +10,7 @@ import 'package:event_sharing/views/base/skeletons.dart';
 import 'package:event_sharing/controllers/family_controller.dart';
 import 'package:event_sharing/services/api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:event_sharing/utils/style.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -319,7 +320,7 @@ class _OwnerProfileDetailsScreenState extends State<OwnerProfileDetailsScreen> {
     return Padding(
       padding: const EdgeInsets.all(4),
       child: Text(label,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          style: AppStyles.formLabel()),
     );
   }
 }

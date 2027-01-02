@@ -363,6 +363,8 @@ class FamilyController extends GetxController {
         } else {
           familyMembers.value = membersList;
         }
+        // Rebuild GetBuilder widgets (tab counts) with the new lists.
+        update();
       }
     } catch (e) {
       isLoading.value = false;
@@ -390,7 +392,7 @@ class FamilyController extends GetxController {
     required String state,
     required String city,
     required String email,
-    required String password,
+    String? password,
     String? username,
     required String relationShip,
     List<String>? skills,
@@ -413,7 +415,8 @@ class FamilyController extends GetxController {
         'state': state,
         'city': city,
         'email': email,
-        'password': password,
+        // Only for a separate family account; the server sets one otherwise.
+        if (password != null && password.isNotEmpty) 'password': password,
         if (username != null && username.isNotEmpty) 'username': username,
         'relationShip': relationShip,
         'skills': skills ?? <String>[],

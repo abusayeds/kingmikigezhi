@@ -134,9 +134,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: EdgeInsets.all(4.r),
                   child: Text('Account ID',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 CustomListTile(
                   title: accountId.toString(),
@@ -148,9 +146,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text('First Name',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 CustomListTile(
                   title: firstName,
@@ -162,9 +158,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text('Last Name',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 CustomListTile(
                   title: lastName,
@@ -176,9 +170,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text('Public Display Name',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 CustomListTile(
                   title: username,
@@ -190,9 +182,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text('Gender',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 CustomListTile(
                   title: genderDisplay,
@@ -204,9 +194,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text('Birthday',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 Row(
                   children: [
@@ -240,9 +228,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: EdgeInsets.all(4.r),
                   child: Text('Email',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 CustomListTile(
                   prefixIcon: Icon(Icons.email_rounded,
@@ -255,9 +241,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: EdgeInsets.all(4.r),
                   child: Text('Phone Number',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 // One tile like the other rows: flag + "+1 1234567891".
                 CustomListTile(
@@ -274,9 +258,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text('Location',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 // One tile, so long names like "United States" are not cut off.
                 CustomListTile(
@@ -291,9 +273,7 @@ class _PersonalInformationScreenState
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text('Skill',
-                      style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600)),
+                      style: AppStyles.formLabel()),
                 ),
                 Container(
                   width: double.infinity,

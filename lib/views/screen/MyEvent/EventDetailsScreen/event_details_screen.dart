@@ -1136,28 +1136,34 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 final hasPortal = portal.isNotEmpty;
                 final color =
                     hasPortal ? AppColors.primaryColor : Colors.black;
+                // Link icon on the left of the title opens the registration
+                // portal (client comment 12-31); the title opens it too.
                 return GestureDetector(
                   onTap: hasPortal ? () => _openLink(portal) : null,
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: event!.eventName ?? 'Unknown Event'),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       if (hasPortal)
-                        WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Padding(
-                            padding: EdgeInsets.only(left: 6.w),
-                            child: Icon(Icons.open_in_new_rounded,
-                                size: 16.sp, color: color),
+                        Padding(
+                          padding: EdgeInsets.only(right: 8.w, top: 1.h),
+                          child: Icon(Icons.link_rounded,
+                              size: 22.sp, color: color),
+                        ),
+                      Expanded(
+                        child: Text(
+                          event!.eventName ?? 'Unknown Event',
+                          style: AppStyles.headTitle().copyWith(
+                            fontSize: 15.sp,
+                            color: color,
+                            decoration: hasPortal
+                                ? TextDecoration.underline
+                                : TextDecoration.none,
+                            decorationColor: color,
+                            decorationThickness: 1.0,
                           ),
                         ),
-                    ]),
-                    style: AppStyles.headTitle().copyWith(
-                      fontSize: 15.sp,
-                      color: color,
-                      decoration: TextDecoration.underline,
-                      decorationColor: color,
-                      decorationThickness: 1.0,
-                    ),
+                      ),
+                    ],
                   ),
                 );
               }),
@@ -1280,7 +1286,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               ),
               SizedBox(height: 24.h),
               Text(AppStrings.description,
-                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                  style: AppStyles.formLabel()),
               SizedBox(height: 8.h),
               Text(
                 event!.description ?? 'No description available',
@@ -1290,7 +1296,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               ),
               SizedBox(height: 16.h),
               Text(AppStrings.note,
-                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                  style: AppStyles.formLabel()),
               SizedBox(height: 8.h),
               Text(
                 event!.note ?? 'No note available',
@@ -1529,7 +1535,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 Text(
                   'History',
                   style:
-                      TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+                      AppStyles.formLabel(),
                 ),
                 SizedBox(height: 8.h),
                 ..._myHistory.map((prev) {
@@ -1563,7 +1569,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               SizedBox(height: 16.h),
               Text(
                 'Estimation Total Cost',
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+                style: AppStyles.formLabel(),
               ),
               SizedBox(height: 8.h),
               Container(
@@ -1730,7 +1736,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+              style: AppStyles.formLabel()),
           SizedBox(height: 8.h),
           GestureDetector(
             onTap: () => _openLink(text),
@@ -1776,7 +1782,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+              Text(label, style: AppStyles.formLabel()),
               SizedBox(height: 5.h),
               Text(value, style: AppStyles.fieldContent(color: Colors.grey.shade600)),
             ],
@@ -1799,7 +1805,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+              Text(label, style: AppStyles.formLabel()),
               SizedBox(height: 5.h),
               Row(children: [
                 Text(date, style: AppStyles.fieldContent(color: Colors.grey.shade600)),
@@ -1831,18 +1837,19 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             ]),
             SizedBox(width: 5.w),
             Expanded(
-              child: Text(label, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+              child: Text(label, style: AppStyles.formLabel()),
             ),
           ],
         ),
         SizedBox(height: 5.h),
-        // The include check box sits right behind the amount.
+        // The include check box sits at the screen edge, in line with the
+        // round cost check boxes below (client comment 12-31).
         Padding(
           padding: EdgeInsets.only(left: 17.w),
           child: Row(
             children: [
               Text(value, style: AppStyles.fieldContent(color: Colors.grey.shade600)),
-              SizedBox(width: 8.w),
+              const Spacer(),
               _editableCheckBox(checked: checked, onTap: onChanged),
             ],
           ),

@@ -88,7 +88,7 @@ class _MyEventScreenState extends State<MyEventScreen>
             },
           ),
           title: Text('Event',
-              style: AppStyles.fontSize18(fontWeight: FontWeight.w600)),
+              style: AppStyles.fontSize18(fontWeight: FontWeight.w500)),
           centerTitle: true,
           bottom: TabBar(
             padding: EdgeInsets.symmetric(horizontal: 4.h),

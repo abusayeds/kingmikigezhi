@@ -68,9 +68,9 @@ class Addeventcontroller extends GetxController {
   String? deadlineTime;
   double? cost;
   bool hasFinalDeadline = false;
-  String? finalDeadlineYear;
-  String? finalDeadlineMonth;
-  String? finalDeadlineDay;
+  // Final deadline: same date + time fields as the other deadlines (12-31).
+  String? finalDeadlineDate;
+  String? finalDeadlineTime;
   double? lateFee;
 
   // Step 3: Group
@@ -182,9 +182,8 @@ class Addeventcontroller extends GetxController {
     deadlineTime = null;
     cost = null;
     hasFinalDeadline = false;
-    finalDeadlineYear = null;
-    finalDeadlineMonth = null;
-    finalDeadlineDay = null;
+    finalDeadlineDate = null;
+    finalDeadlineTime = null;
     lateFee = null;
     groups.isNotEmpty ? groups.clear() : null;
     tempRounds.isNotEmpty ? tempRounds.clear() : null;
@@ -242,9 +241,8 @@ class Addeventcontroller extends GetxController {
       cost = double.tryParse(schedule.cost ?? '');
       hasFinalDeadline = schedule.hasFinalDeadline ?? false;
       if (schedule.finalDeadline != null) {
-        finalDeadlineYear = schedule.finalDeadline!.year.toString();
-        finalDeadlineMonth = schedule.finalDeadline!.month.toString();
-        finalDeadlineDay = schedule.finalDeadline!.day.toString();
+        finalDeadlineDate = DateFormat('yyyy-MM-dd').format(schedule.finalDeadline!);
+        finalDeadlineTime = DateFormat('hh:mm a').format(schedule.finalDeadline!);
       }
       lateFee = double.tryParse(schedule.lateFee ?? '');
     }
@@ -410,8 +408,7 @@ class Addeventcontroller extends GetxController {
         "cost": _formatDecimalString(cost ?? 0),
         "hasFinalDeadline": hasFinalDeadline,
         "finalDeadline": hasFinalDeadline
-            ? _combineDateParts(
-                finalDeadlineYear, finalDeadlineMonth, finalDeadlineDay)
+            ? _combineDateTime(finalDeadlineDate, finalDeadlineTime)
             : null,
         "lateFee": _formatDecimalString(hasFinalDeadline ? (lateFee ?? 0) : 0),
       };
@@ -747,20 +744,6 @@ class Addeventcontroller extends GetxController {
     }
   }
 
-  String _combineDateParts(String? y, String? m, String? d) {
-    if (y == null || m == null || d == null || y.isEmpty || m.isEmpty || d.isEmpty) {
-      return DateTime.now().toUtc().toIso8601String();
-    }
-    try {
-      int year = int.parse(y);
-      int month = int.parse(m);
-      int day = int.parse(d);
-      return DateTime.utc(year, month, day).toIso8601String();
-    } catch (e) {
-      return DateTime.now().toUtc().toIso8601String();
-    }
-  }
-
   void addGroup(
     String name,
     String criteria,
@@ -813,9 +796,8 @@ class Addeventcontroller extends GetxController {
     required String? time,
     required double cost,
     required bool hasFinalDeadline,
-    String? fYear,
-    String? fMonth,
-    String? fDay,
+    String? fDate,
+    String? fTime,
     required double lateFee,
     String? description,
   }) {
@@ -828,7 +810,7 @@ class Addeventcontroller extends GetxController {
       "description": description,
     };
     if (hasFinalDeadline) {
-      round["finalDeadline"] = _combineDateParts(fYear, fMonth, fDay);
+      round["finalDeadline"] = _combineDateTime(fDate, fTime);
     } else {
       round["finalDeadline"] = null;
     }

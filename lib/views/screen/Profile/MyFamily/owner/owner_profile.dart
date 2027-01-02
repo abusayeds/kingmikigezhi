@@ -11,6 +11,7 @@ import 'package:event_sharing/utils/app_icons.dart';
 import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
 import 'package:flutter/material.dart';
+import 'package:event_sharing/views/base/custom_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -175,18 +176,12 @@ class _OwnerMemberAddScreenState extends State<OwnerMemberAddScreen> {
               if (!isOwner || familyId.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: EdgeInsets.fromLTRB(8.w, 16.h, 8.w, 24.h),
-                child: ElevatedButton.icon(
-                  onPressed: () => Get.to(
+                child: CustomButton(
+                  onTap: () => Get.to(
                       () => TransferOwnershipScreen(familyId: familyId)),
-                  icon: const Icon(Icons.swap_horiz, color: Colors.white),
-                  label: Text('Transfer Ownership',
-                      style: AppStyles.fontSize14(color: Colors.white)),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: Size(double.infinity, 50.h),
-                    backgroundColor: AppColors.primaryColor,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(100.r)),
-                  ),
+                  icon: Icons.swap_horiz,
+                  text: 'Transfer Ownership',
+                  textColor: Colors.white,
                 ),
               );
             }),
@@ -217,7 +212,6 @@ class _OwnerMemberAddScreenState extends State<OwnerMemberAddScreen> {
       ),
       builder: (BuildContext context) {
         return Container(
-          height: 282.h,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(40.r),
@@ -225,80 +219,57 @@ class _OwnerMemberAddScreenState extends State<OwnerMemberAddScreen> {
             ),
             color: AppColors.backgroundColor,
           ),
-
-          // padding: EdgeInsets.all(16),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 10.w),
-            child: Column(
-              children: [
-                SizedBox(
-                  height: 16.h,
-                ),
-                Container(
-                  height: 3.h,
-                  width: 38.w,
-                  color: const Color(0xFF4C7E95),
-                ),
-                SizedBox(
-                  height: 16.h,
-                ),
-                Divider(thickness: 1.w, color: AppColors.primaryColor),
-                SizedBox(height: 20.h),
-                Text("Delete",
-                    style: AppStyles.fontSize20(
-                        color: AppColors.blackColor,
-                        fontWeight: FontWeight.w600)),
-                Text(
-                  "Are you sure to delete this?",
-                  style: AppStyles.fontSize18(color: AppColors.borderColor),
-                ),
-                SizedBox(height: 20.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Get.back();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 58),
-                          backgroundColor: AppColors.colorEDF2F4,
-                          side: BorderSide(
-                              width: 1, color: AppColors.primaryColor),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                        ),
-                        child: Text(
-                          'Cancel',
-                          style: AppStyles.fontSize16(
-                              color: AppColors.primaryColor),
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 10.w),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(height: 16.h),
+                  Container(
+                    height: 3.h,
+                    width: 38.w,
+                    color: const Color(0xFF4C7E95),
+                  ),
+                  SizedBox(height: 16.h),
+                  Divider(thickness: 1.w, color: AppColors.primaryColor),
+                  SizedBox(height: 20.h),
+                  Text("Remove owner",
+                      style: AppStyles.fontSize20(
+                          color: AppColors.blackColor,
+                          fontWeight: FontWeight.w600)),
+                  SizedBox(height: 6.h),
+                  // Client comment 12-31: exact wording for removing an owner.
+                  Text(
+                    "Are you sure you want to remove the owner?",
+                    textAlign: TextAlign.center,
+                    style: AppStyles.fontSize18(color: AppColors.borderColor),
+                  ),
+                  SizedBox(height: 20.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CustomButton(
+                          onTap: () => Get.back(),
+                          text: 'Cancel',
+                          color: AppColors.colorEDF2F4,
+                          borderColor: AppColors.buttonColor,
+                          textColor: Colors.black,
                         ),
                       ),
-                    ),
-                    SizedBox(width: 16.w),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop(true);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 58),
-                          backgroundColor: AppColors.primaryColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(100.r),
-                          ),
-                        ),
-                        child: Text(
-                          'Yes',
-                          style: AppStyles.fontSize16(
-                              color: AppColors.backgroundColor),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: CustomButton(
+                          onTap: () => Navigator.of(context).pop(true),
+                          text: 'Yes',
+                          textColor: Colors.white,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                  SizedBox(height: 10.h),
+                ],
+              ),
             ),
           ),
         );
@@ -421,99 +392,6 @@ class _OwnerMemberAddScreenState extends State<OwnerMemberAddScreen> {
     );
   }
 
-  //profile view
-  void _showViewModeBottomSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(20.r),
-        ),
-      ),
-      builder: (BuildContext context) {
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(20.r),
-              topRight: Radius.circular(20.r),
-            ),
-            color: AppColors.backgroundColor,
-          ),
-          height: 265,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              SizedBox(height: 20.h),
-              Divider(thickness: 1, color: AppColors.greyColor),
-              SizedBox(height: 20.h),
-              Text(
-                "What you want?",
-                style: AppStyles.fontSize18(color: AppColors.borderColor),
-              ),
-              SizedBox(height: 20.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Get.toNamed(AppRoutes.ownerProfileDetailsScreen);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        side: BorderSide(width: 1, color: AppColors.greyColor),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          SvgPicture.asset(AppIcons.eyeIcon,
-                              width: 24.w,
-                              height: 24.h,
-                              color: AppColors.backgroundColor),
-                          SizedBox(width: 4.w),
-                          Text(
-                            'View Profile',
-                            style: AppStyles.fontSize14(
-                                color: AppColors.backgroundColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          SvgPicture.asset(AppIcons.delete,
-                              width: 24.w, height: 24.h),
-                          Text(
-                            'Delete Profile',
-                            style: AppStyles.fontSize14(
-                                color: AppColors.backgroundColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
   //
   // _notification(
   //     String name,

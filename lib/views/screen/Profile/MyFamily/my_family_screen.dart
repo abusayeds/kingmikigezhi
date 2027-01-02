@@ -79,7 +79,7 @@ class _MyFamilyScreenState extends State<MyFamilyScreen>
           },
         ),
         title: Text('My Family',
-            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold)),
+            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w500)),
         centerTitle: true,
         bottom: TabBar(
           controller: _tabController,

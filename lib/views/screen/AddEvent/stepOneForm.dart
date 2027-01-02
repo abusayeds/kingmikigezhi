@@ -449,7 +449,7 @@ class _SteponeformState extends State<Steponeform> {
     return Text.rich(
       TextSpan(
         text: text,
-        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+        style: AppStyles.formLabel(),
         children: const [
           TextSpan(text: ' *', style: TextStyle(color: Colors.red)),
         ],
@@ -484,7 +484,7 @@ class _SteponeformState extends State<Steponeform> {
           Text("This is a shared community. All events are public", style: AppStyles.fontSize12(color: AppColors.colorD9A951)),
           Padding(
             padding: EdgeInsets.only(top: 6.h, bottom: 8.h),
-            child: Text('Step 1: Basic', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+            child: Text('Step 1: Basic', style: AppStyles.formLabel()),
           ),
           DottedBorderContainer(
             child: AspectRatio(
@@ -513,7 +513,7 @@ class _SteponeformState extends State<Steponeform> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(children: [
-                Text('Is Repeated ?', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                Text('Is Repeated ?', style: AppStyles.formLabel()),
                 if (_isRepeated && _selectedRepeatOption != null) ...[
                   SizedBox(width: 8.w),
                   Text('($_selectedRepeatOption)', style: TextStyle(fontSize: 12.sp, color: const Color(0xFF4C7E95), fontWeight: FontWeight.w500)),
@@ -549,14 +549,14 @@ class _SteponeformState extends State<Steponeform> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Session Number', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                    Text('Session Number', style: AppStyles.formLabel()),
                     SizedBox(height: 8.h),
                     CustomTextField(controller: sessionNumberController, hintText: 'Enter Session Number', fillHeight: true),
                     SizedBox(height: 12.h),
                     Row(children: [
-                      Expanded(child: Text('Year', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600))),
+                      Expanded(child: Text('Year', style: AppStyles.formLabel())),
                       SizedBox(width: 8.w),
-                      Expanded(child: Text('Session', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600))),
+                      Expanded(child: Text('Session', style: AppStyles.formLabel())),
                     ]),
                     Row(children: [
                       Expanded(child: _buildDropdown(value: _selectedYear, hint: 'Year', items: yearList, onChanged: (v) => setState(() { _selectedYear = v; _updateSessionNumber(); }))),
@@ -565,7 +565,7 @@ class _SteponeformState extends State<Steponeform> {
                     ]),
                     if (_selectedSessionFrequency != null && (sessionSubOptions[_selectedSessionFrequency!]?.isNotEmpty ?? false)) ...[
                       SizedBox(height: 12.h),
-                      Text(_selectedSessionFrequency!, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                      Text(_selectedSessionFrequency!, style: AppStyles.formLabel()),
                       SizedBox(height: 8.h),
                       _buildDropdown(value: _selectedSessionSubOption, hint: 'Select ${_selectedSessionFrequency!}', items: sessionSubOptions[_selectedSessionFrequency!]!, onChanged: (v) => setState(() { _selectedSessionSubOption = v; _updateSessionNumber(); })),
                     ],
@@ -649,7 +649,7 @@ class _SteponeformState extends State<Steponeform> {
           ),
 
           SizedBox(height: 10.h),
-          Text('Note', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          Text('Note', style: AppStyles.formLabel()),
           SizedBox(height: 6.h),
           CustomTextField(
             maxLines: 3,

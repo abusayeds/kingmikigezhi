@@ -9,7 +9,7 @@ class AppColors{
   static Color cardColor = const Color(0xFF2F2F2F);
   static Color cardLightColor = const Color(0xFF555555);
   static Color buttonColor = const Color(0xFF85594B);
-  static Color buttonA47059 = const Color(0xFFA47059);
+  static Color buttonA47059 = const Color(0xFF85594B); // same as buttonColor: one button colour app-wide (client 12-31)
   static Color borderColor = const Color(0xFF4C7E95);
   static Color textColor = const Color(0xFFFFFFFF);
   static Color white = const Color(0xFFFFFFFF);

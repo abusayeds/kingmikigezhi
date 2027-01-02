@@ -19,9 +19,8 @@ class StepTwoForm extends StatefulWidget {
 
 class _StepTwoFormState extends State<StepTwoForm> {
   final TextEditingController costCRTL = TextEditingController();
-  final TextEditingController yearCRTL = TextEditingController();
-  final TextEditingController monthCRTL = TextEditingController();
-  final TextEditingController dayCRTL = TextEditingController();
+  final TextEditingController finalDateCRTL = TextEditingController();
+  final TextEditingController finalTimeCRTL = TextEditingController();
   final TextEditingController lateFeeCRTL = TextEditingController();
   
   final Addeventcontroller addEventController = Get.find<Addeventcontroller>();
@@ -61,9 +60,8 @@ class _StepTwoFormState extends State<StepTwoForm> {
     _endsDateCTRL.text = addEventController.deadlineDate ?? "";
     _endsTimeCTRL.text = addEventController.deadlineTime ?? "";
     costCRTL.text = _formatNumber(addEventController.cost);
-    yearCRTL.text = addEventController.finalDeadlineYear ?? "";
-    monthCRTL.text = addEventController.finalDeadlineMonth ?? "";
-    dayCRTL.text = addEventController.finalDeadlineDay ?? "";
+    finalDateCRTL.text = addEventController.finalDeadlineDate ?? "";
+    finalTimeCRTL.text = addEventController.finalDeadlineTime ?? "";
     lateFeeCRTL.text = _formatNumber(addEventController.lateFee);
     _selectedCostOption = addEventController.hasFinalDeadline ? 'Has Final Deadline' : 'No Final Deadline';
   }
@@ -86,7 +84,7 @@ class _StepTwoFormState extends State<StepTwoForm> {
     return Text.rich(
       TextSpan(
         text: text,
-        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+        style: AppStyles.formLabel(),
         children: const [
           TextSpan(text: ' *', style: TextStyle(color: Colors.red)),
         ],
@@ -109,9 +107,8 @@ class _StepTwoFormState extends State<StepTwoForm> {
     addEventController.deadlineTime = _endsTimeCTRL.text;
     addEventController.cost = double.tryParse(costCRTL.text);
     addEventController.hasFinalDeadline = _selectedCostOption == 'Has Final Deadline';
-    addEventController.finalDeadlineYear = yearCRTL.text;
-    addEventController.finalDeadlineMonth = monthCRTL.text;
-    addEventController.finalDeadlineDay = dayCRTL.text;
+    addEventController.finalDeadlineDate = finalDateCRTL.text;
+    addEventController.finalDeadlineTime = finalTimeCRTL.text;
     addEventController.lateFee = double.tryParse(lateFeeCRTL.text);
   }
 
@@ -212,7 +209,7 @@ class _StepTwoFormState extends State<StepTwoForm> {
             ],
           ),
           SizedBox(height: 10.h),
-          Text('Cost', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+          Text('Cost', style: AppStyles.formLabel()),
           SizedBox(height: 6.h),
           CustomTextField(
             controller: costCRTL,
@@ -233,19 +230,13 @@ class _StepTwoFormState extends State<StepTwoForm> {
           if (_selectedCostOption == 'Has Final Deadline') ...[
             SizedBox(height: 10.h),
             Text('Final Deadline',
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                style: AppStyles.formLabel()),
             SizedBox(height: 6.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SizedBox(width: 108.w, child: CustomTextField(controller: yearCRTL, hintText: 'Year', fillHeight: true)),
-                SizedBox(width: 108.w, child: CustomTextField(controller: monthCRTL, hintText: 'Month', fillHeight: true)),
-                SizedBox(width: 108.w, child: CustomTextField(controller: dayCRTL, hintText: 'Day', fillHeight: true)),
-              ],
-            ),
+            // Same date + time fields as Registration Open / Deadline.
+            _dateTimeRow(finalDateCRTL, finalTimeCRTL),
             SizedBox(height: 10.h),
             Text('Late Fee',
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                style: AppStyles.formLabel()),
             SizedBox(height: 6.h),
             CustomTextField(
               controller: lateFeeCRTL,
@@ -294,6 +285,40 @@ class _StepTwoFormState extends State<StepTwoForm> {
           SizedBox(height: 12.h),
         ],
       ),
+    );
+  }
+
+  Widget _dateTimeRow(TextEditingController date, TextEditingController time) {
+    return Row(
+      children: [
+        Expanded(
+          child: CustomTextField(
+            prifixicon: IconButton(
+              onPressed: () => _selectDate(context, date),
+              icon: Icon(Icons.calendar_today_rounded, color: AppColors.primaryColor, size: 20.w),
+            ),
+            controller: date,
+            hintText: 'Date',
+            readOnly: true,
+            fillHeight: true,
+            onTab: () => _selectDate(context, date),
+          ),
+        ),
+        SizedBox(width: 15.w),
+        Expanded(
+          child: CustomTextField(
+            prifixicon: IconButton(
+              onPressed: () => _selectTime(context, time),
+              icon: Icon(Icons.watch_later_rounded, color: AppColors.primaryColor, size: 20.w),
+            ),
+            controller: time,
+            hintText: 'Time',
+            readOnly: true,
+            fillHeight: true,
+            onTab: () => _selectTime(context, time),
+          ),
+        ),
+      ],
     );
   }
 

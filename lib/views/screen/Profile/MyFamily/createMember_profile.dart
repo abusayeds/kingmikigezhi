@@ -215,11 +215,12 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                     onChanged: (newValue) =>
                         setState(() => _selectedRelationship = newValue),
                   ),
-                  // Account ID is given by the system and cannot be typed.
+                  // Account ID is given by the system after the profile is
+                  // created: disabled and blank here (client comment 12-31).
                   _label('Account Id'),
                   CustomTextField(
                     controller: accountIdController,
-                    hintText: 'Auto-generated',
+                    hintText: '',
                     readOnly: true,
                     fillHeight: true,
                   ),
@@ -368,8 +369,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                           Padding(
                             padding: EdgeInsets.only(bottom: 8.h),
                             child: Text('Skill',
-                                style: AppStyles.fontSize16(
-                                    fontWeight: FontWeight.w600)),
+                                style: AppStyles.formLabel()),
                           ),
                           Row(
                             children: [
@@ -378,8 +378,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('Start Year',
-                                        style: AppStyles.fontSize16(
-                                            fontWeight: FontWeight.w600)),
+                                        style: AppStyles.formLabel()),
                                     SizedBox(height: 8.h),
                                     Obx(() {
                                       final years =
@@ -430,8 +429,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('Program',
-                                        style: AppStyles.fontSize16(
-                                            fontWeight: FontWeight.w600)),
+                                        style: AppStyles.formLabel()),
                                     SizedBox(height: 8.h),
                                     Obx(() {
                                       final programs =
@@ -519,8 +517,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                           ),
                           SizedBox(height: 8.h),
                           Text('Added Skill',
-                              style: AppStyles.fontSize16(
-                                  fontWeight: FontWeight.w600)),
+                              style: AppStyles.formLabel()),
                           SizedBox(height: 8.h),
                           Container(
                             width: double.infinity,
@@ -587,7 +584,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                                 : 'Active a separate family account',
                             textColor: AppColors.white,
                           ),
-                          _label('User Name'),
+                          _label('User Name', required: isIndependent),
                           CustomTextField(
                             keyboardType: TextInputType.text,
                             controller: usernameController,
@@ -595,7 +592,9 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                             fillHeight: true,
                             prifixicon: _prefixIcon(AppIcons.mailIcon),
                           ),
-                          _label('Password', required: true),
+                          // User name / password are only needed for a
+                          // separate family account (client comment 12-31).
+                          _label('Password', required: isIndependent),
                           CustomTextField(
                             controller: passwordController,
                             hintText: AppStrings.setNewPassword,
@@ -613,7 +612,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
                               ),
                             ),
                           ),
-                          _label('Confirm Password', required: true),
+                          _label('Confirm Password', required: isIndependent),
                           CustomTextField(
                             controller: confrimPasswordController,
                             hintText: AppStrings.confirmpasswords,
@@ -669,7 +668,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
 
   /// Field title; required fields get a red *.
   Widget _label(String text, {bool required = false}) {
-    final style = AppStyles.fontSize16(fontWeight: FontWeight.w600);
+    final style = AppStyles.formLabel();
     return Padding(
       padding: EdgeInsets.only(top: 12.h, bottom: 6.h),
       child: Text.rich(TextSpan(text: text, style: style, children: [
@@ -861,8 +860,9 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
       if (day.isEmpty || month.isEmpty || year.isEmpty) 'Birthday',
       if (email.isEmpty) 'Email',
       if (country.isEmpty) 'Country',
-      if (password.isEmpty) 'Password',
-      if (confirmPassword.isEmpty) 'Confirm Password',
+      if (isIndependent && typedUser.isEmpty) 'User Name',
+      if (isIndependent && password.isEmpty) 'Password',
+      if (isIndependent && confirmPassword.isEmpty) 'Confirm Password',
     ];
     if (missing.isNotEmpty) {
       Get.snackbar('Required fields', 'Please fill: ${missing.join(', ')}',
@@ -875,13 +875,15 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
       return;
     }
 
-    if (password != confirmPassword) {
+    // A password typed without the separate account still has to be valid.
+    final checkPassword = isIndependent || password.isNotEmpty || confirmPassword.isNotEmpty;
+    if (checkPassword && password != confirmPassword) {
       Get.snackbar('Error', 'Passwords do not match',
           backgroundColor: Colors.red, colorText: Colors.white);
       return;
     }
 
-    if (!AppConstants.passwordValidator.hasMatch(password)) {
+    if (checkPassword && !AppConstants.passwordValidator.hasMatch(password)) {
       Get.snackbar(
         'Invalid password',
         'Use 8+ characters with upper & lower case, a number, and a special character.',
@@ -912,7 +914,7 @@ class _CreateMemberProfileScreenState extends State<CreateMemberProfileScreen> {
       state: state,
       city: city,
       email: email,
-      password: password,
+      password: password.isNotEmpty ? password : null,
       username: username.length >= 3 ? username : null,
       relationShip: relationShip!,
       skills: skills,

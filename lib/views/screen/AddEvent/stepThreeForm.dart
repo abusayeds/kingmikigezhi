@@ -70,9 +70,8 @@ class _StepThreeFormState extends State<StepThreeForm> {
   final TextEditingController roundCostController = TextEditingController();
   final TextEditingController roundLateFeeController = TextEditingController();
   final TextEditingController roundDescriptionController = TextEditingController();
-  final TextEditingController rFinalYearController = TextEditingController();
-  final TextEditingController rFinalMonthController = TextEditingController();
-  final TextEditingController rFinalDayController = TextEditingController();
+  final TextEditingController rFinalDateController = TextEditingController();
+  final TextEditingController rFinalTimeController = TextEditingController();
 
   final Addeventcontroller addeventcontroller = Get.find<Addeventcontroller>();
 
@@ -100,9 +99,8 @@ class _StepThreeFormState extends State<StepThreeForm> {
     roundCostController.dispose();
     roundLateFeeController.dispose();
     roundDescriptionController.dispose();
-    rFinalYearController.dispose();
-    rFinalMonthController.dispose();
-    rFinalDayController.dispose();
+    rFinalDateController.dispose();
+    rFinalTimeController.dispose();
     addeventcontroller.unregisterStepSaver(_saveDataToController);
     super.dispose();
   }
@@ -327,7 +325,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                     style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600)),
               ),
               Text('Define Group',
-                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                  style: AppStyles.formLabel()),
               SizedBox(height: 6.h),
               Row(
                 children: [
@@ -359,7 +357,6 @@ class _StepThreeFormState extends State<StepThreeForm> {
               ),
               SizedBox(height: 12.h),
               CustomButton(
-                height: 44,
                 color: AppColors.buttonA47059,
                 borderColor: Colors.transparent,
                 onTap: _addGroup,
@@ -368,7 +365,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
               ),
               SizedBox(height: 12.h),
               Text('Added Groups',
-                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                  style: AppStyles.formLabel()),
               SizedBox(height: 8.h),
               Obx(() => Container(
                 width: double.infinity,
@@ -389,7 +386,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Define Round for Group',
-                          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                          style: AppStyles.formLabel()),
                       SizedBox(height: 8.h),
 
                       _buildDropdown(
@@ -401,7 +398,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                       SizedBox(height: 12.h),
 
                       Text("Deadline",
-                          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                          style: AppStyles.formLabel()),
                       SizedBox(height: 8.h),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -411,7 +408,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                               fillHeight: true,
                               prifixicon: IconButton(
                                   onPressed: () => _selectDate(context, roundDateController),
-                                  icon: Icon(Icons.calendar_today_rounded, size: 20.sp)),
+                                  icon: Icon(Icons.calendar_today_rounded, color: AppColors.primaryColor, size: 20.w)),
                               controller: roundDateController,
                               hintText: 'Date',
                               readOnly: true,
@@ -423,7 +420,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                               fillHeight: true,
                               prifixicon: IconButton(
                                   onPressed: () => _selectTime(context, roundTimeController),
-                                  icon: const Icon(Icons.watch_later_rounded)),
+                                  icon: Icon(Icons.watch_later_rounded, color: AppColors.primaryColor, size: 20.w)),
                               controller: roundTimeController,
                               hintText: 'Time',
                               readOnly: true,
@@ -434,7 +431,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
 
                       SizedBox(height: 12.h),
                       Text("Cost",
-                          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                          style: AppStyles.formLabel()),
                       SizedBox(height: 8.h),
                       CustomTextField(
                         controller: roundCostController,
@@ -453,19 +450,41 @@ class _StepThreeFormState extends State<StepThreeForm> {
                       if (_selectedHasFinalDeadline == 'Yes') ...[
                         SizedBox(height: 12.h),
                         Text("Final Deadline",
-                            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                            style: AppStyles.formLabel()),
                         SizedBox(height: 8.h),
+                        // Same date + time fields as the round deadline (12-31).
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            SizedBox(width: 108.w, child: CustomTextField(fillHeight: true, controller: rFinalYearController, hintText: 'Year')),
-                            SizedBox(width: 108.w, child: CustomTextField(fillHeight: true, controller: rFinalMonthController, hintText: 'Month')),
-                            SizedBox(width: 108.w, child: CustomTextField(fillHeight: true, controller: rFinalDayController, hintText: 'Day')),
+                            Expanded(
+                              child: CustomTextField(
+                                fillHeight: true,
+                                prifixicon: IconButton(
+                                    onPressed: () => _selectDate(context, rFinalDateController),
+                                    icon: Icon(Icons.calendar_today_rounded, color: AppColors.primaryColor, size: 20.w)),
+                                controller: rFinalDateController,
+                                hintText: 'Date',
+                                readOnly: true,
+                                onTab: () => _selectDate(context, rFinalDateController),
+                              ),
+                            ),
+                            SizedBox(width: 15.w),
+                            Expanded(
+                              child: CustomTextField(
+                                fillHeight: true,
+                                prifixicon: IconButton(
+                                    onPressed: () => _selectTime(context, rFinalTimeController),
+                                    icon: Icon(Icons.watch_later_rounded, color: AppColors.primaryColor, size: 20.w)),
+                                controller: rFinalTimeController,
+                                hintText: 'Time',
+                                readOnly: true,
+                                onTab: () => _selectTime(context, rFinalTimeController),
+                              ),
+                            ),
                           ],
                         ),
                         SizedBox(height: 12.h),
                         Text("Late fee",
-                            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                            style: AppStyles.formLabel()),
                         SizedBox(height: 8.h),
                         CustomTextField(
                           controller: roundLateFeeController,
@@ -477,7 +496,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
 
                       SizedBox(height: 12.h),
                       Text("Description",
-                          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                          style: AppStyles.formLabel()),
                       SizedBox(height: 8.h),
                       CustomTextField(
                         controller: roundDescriptionController,
@@ -502,9 +521,8 @@ class _StepThreeFormState extends State<StepThreeForm> {
                             time: roundTimeController.text,
                             cost: double.tryParse(roundCostController.text) ?? 0,
                             hasFinalDeadline: _selectedHasFinalDeadline == 'Yes',
-                            fYear: rFinalYearController.text,
-                            fMonth: rFinalMonthController.text,
-                            fDay: rFinalDayController.text,
+                            fDate: rFinalDateController.text,
+                            fTime: rFinalTimeController.text,
                             lateFee: double.tryParse(roundLateFeeController.text) ?? 0,
                             description: roundDescriptionController.text,
                           );
@@ -514,9 +532,8 @@ class _StepThreeFormState extends State<StepThreeForm> {
                           roundCostController.clear();
                           roundLateFeeController.clear();
                           roundDescriptionController.clear();
-                          rFinalYearController.clear();
-                          rFinalMonthController.clear();
-                          rFinalDayController.clear();
+                          rFinalDateController.clear();
+                          rFinalTimeController.clear();
                           setState(() {
                             _selectedRoundType = null;
                             _selectedHasFinalDeadline = null;
@@ -527,7 +544,7 @@ class _StepThreeFormState extends State<StepThreeForm> {
                       ),
                       SizedBox(height: 10.h),
                       Text("Rounds added to current group:",
-                          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                          style: AppStyles.formLabel()),
                       SizedBox(height: 8.h),
                       Obx(() => Container(
                         width: double.infinity,

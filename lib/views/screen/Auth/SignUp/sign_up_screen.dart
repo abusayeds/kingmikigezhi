@@ -687,7 +687,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         children: [
           CustomText(
             text: label,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
             fontsize: 14.sp,
             bottom: 8.h,
           ),

@@ -24,7 +24,7 @@ class MemberProfileScreen extends StatelessWidget {
         ),
         title: CustomText(
           text: 'Member Profile',
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w500,
           fontsize: 18.sp,
         ),
         centerTitle: true,

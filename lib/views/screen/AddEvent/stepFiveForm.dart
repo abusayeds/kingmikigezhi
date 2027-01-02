@@ -74,7 +74,7 @@ class _StepFiveFormState extends State<StepFiveForm> {
                 style: AppStyles.fontSize12(color: AppColors.hintColor),
               ),
               SizedBox(height: 10.h),
-              Text('Session', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+              Text('Session', style: AppStyles.formLabel()),
               SizedBox(height: 6.h),
               Obx(() {
                 final isLoading = addEventController.isLoadingHistory.value;
@@ -158,7 +158,7 @@ class _StepFiveFormState extends State<StepFiveForm> {
               SizedBox(height: 8.h),
               Padding(
                 padding: const EdgeInsets.all(4),
-                child: Text('Record', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                child: Text('Record', style: AppStyles.formLabel()),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -246,7 +246,7 @@ class _StepFiveFormState extends State<StepFiveForm> {
               const SizedBox(height: 8),
               Padding(
                 padding: EdgeInsets.all(4.r),
-                child: Text('History', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                child: Text('History', style: AppStyles.formLabel()),
               ),
               Obx(() => Container(
                 width: double.infinity,

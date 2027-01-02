@@ -1,7 +1,7 @@
 class ApiConstants {
 // Production API. Dev tunnel: https://sabbir2001.ssh.bd
-//   static const String baseUrl = 'https://api.daiwabuyi.com';
-   static const String baseUrl = 'https://sabbir2001.ssh.bd';
+   static const String baseUrl = 'https://api.daiwabuyi.com';
+//  static const String baseUrl = 'https://sabbir2001.ssh.bd';
   static const String apiUrl = '$baseUrl/api/v1';
   //Refresh Token
   static const String refreshToken = '$apiUrl/auth/refresh';
@@ -128,6 +128,7 @@ class ApiConstants {
   //Home Events
   static const String createHomeEvent = '$apiUrl/home-events';
   static const String getHomeEvents = '$apiUrl/home-events';
+  static const String homeEventById = '$apiUrl/home-events/:id';
 
 
 

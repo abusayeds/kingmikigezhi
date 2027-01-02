@@ -1,15 +1,14 @@
 import 'package:event_sharing/helpers/app_date_format.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:event_sharing/controllers/contribution_controller.dart';
 import 'package:event_sharing/views/base/custom_text_field.dart';
 import 'package:event_sharing/views/base/pull_to_refresh.dart';
 import 'package:event_sharing/views/base/skeletons.dart';
 import 'package:flutter/material.dart';
+import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:shimmer/shimmer.dart';
 
 import '../../../../helpers/route.dart';
 import '../../../../utils/app_colors.dart';
@@ -65,10 +64,21 @@ class _MyContributionScreenState extends State<MyContributionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Obx(() => Text(
-              'Total ${_controller.total.value} Contribution | Score: ${_controller.contributionScore.value}',
-              style: TextStyle(
-                  fontSize: 18.sp, fontWeight: FontWeight.bold),
+        // Score on its own second line (client comment 12-31).
+        title: Obx(() => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Total ${_controller.total.value} Contribution',
+                  style: TextStyle(
+                      fontSize: 18.sp, fontWeight: FontWeight.w500),
+                ),
+                Text(
+                  'Score: ${_controller.contributionScore.value}',
+                  style: TextStyle(
+                      fontSize: 15.sp, fontWeight: FontWeight.w500),
+                ),
+              ],
             )),
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios, color: Colors.black, size: 18.w),
@@ -80,13 +90,8 @@ class _MyContributionScreenState extends State<MyContributionScreen> {
         padding: EdgeInsets.symmetric(horizontal: 24.w),
         child: Column(
           children: [
-            //==============================> Meta Label <=======================
-            Obx(() => Text(
-                  _controller.metaLabel.value.isNotEmpty
-                      ? _controller.metaLabel.value
-                      : 'All Contributions',
-                )),
-            SizedBox(height: 16.h),
+            // "All Contributions" description removed (client comment 12-31).
+            SizedBox(height: 8.h),
             _searchBar(),
             SizedBox(height: 16.h),
             //=================================> Event List view <========================
@@ -139,46 +144,17 @@ class _MyContributionScreenState extends State<MyContributionScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               //=====================> Event Image <=========================
+                              // Same cover as the other event cards: events
+                              // without a photo show the full logo (12-31).
                               ClipRRect(
                                 borderRadius:
                                     BorderRadius.circular(10.r),
-                                child: item.imageUrl != null &&
-                                        item.imageUrl!.isNotEmpty
-                                    ? CachedNetworkImage(
-                                        imageUrl: item.imageUrl!,
-                                        height: 75.0.h,
-                                        width: 75.0.w,
-                                        fit: BoxFit.cover,
-                                        placeholder: (_, __) =>
-                                            Shimmer.fromColors(
-                                          baseColor:
-                                              Colors.grey.withOpacity(0.6),
-                                          highlightColor:
-                                              Colors.grey.withOpacity(0.3),
-                                          child: Container(
-                                            height: 75.h,
-                                            width: 75.w,
-                                            color:
-                                                Colors.grey.withOpacity(0.6),
-                                          ),
-                                        ),
-                                        errorWidget: (_, __, ___) =>
-                                            Container(
-                                          height: 75.h,
-                                          width: 75.w,
-                                          color: AppColors.fillColor,
-                                          child: Icon(
-                                              Icons.broken_image,
-                                              color: AppColors.greyColor),
-                                        ),
-                                      )
-                                    : Container(
-                                        height: 75.h,
-                                        width: 75.w,
-                                        color: AppColors.fillColor,
-                                        child: Icon(Icons.image,
-                                            color: AppColors.greyColor),
-                                      ),
+                                child: EventCoverImage(
+                                  url: item.imageUrl,
+                                  height: 75.0.h,
+                                  width: 75.0.w,
+                                  borderRadius: 10.r,
+                                ),
                               ),
                               SizedBox(width: 16.w),
                               //=====================> Event Details <=========================

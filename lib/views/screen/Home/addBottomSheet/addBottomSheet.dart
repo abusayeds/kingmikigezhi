@@ -7,21 +7,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:get/get.dart';
 import '../../../../controllers/event_controller.dart';
 import '../../../../controllers/family_controller.dart';
 import '../../../../helpers/family_member_options.dart';
+import '../../../../models/home_event_model.dart';
 
 
 class HomePageAddBottomSheetWidget extends StatefulWidget {
-  const HomePageAddBottomSheetWidget({super.key});
+  /// An existing calendar event to show (view) or change (edit); null = create.
+  final HomeEventModel? event;
+
+  /// Opens [event] read-only first; the user taps Edit to change it.
+  final bool viewOnly;
+
+  const HomePageAddBottomSheetWidget({super.key, this.event, this.viewOnly = false});
 
   @override
   State<HomePageAddBottomSheetWidget> createState() => _HomePageAddBottomSheetWidgetState();
   /// HomePage AddBottomSheet
-  static addBottomSheet(BuildContext context) {
+  static addBottomSheet(BuildContext context,
+      {HomeEventModel? event, bool viewOnly = false}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -31,7 +38,7 @@ class HomePageAddBottomSheetWidget extends StatefulWidget {
         ),
       ),
       builder: (BuildContext context) {
-        return const HomePageAddBottomSheetWidget();
+        return HomePageAddBottomSheetWidget(event: event, viewOnly: viewOnly);
       },
     );
   }
@@ -57,10 +64,36 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
   final EventController _eventController = Get.find<EventController>();
   bool _isLoading = false;
 
+  /// True while an existing event is shown read-only.
+  late bool _viewing = widget.event != null && widget.viewOnly;
+  bool get _isEdit => widget.event != null;
+
   @override
   void initState() {
     super.initState();
+    _fillFromEvent();
     _loadMembers();
+  }
+
+  /// Put an existing event's values into the form.
+  void _fillFromEvent() {
+    final e = widget.event;
+    if (e == null) return;
+    _typeCTRL.text = e.title ?? '';
+    _locationCTRL.text = e.location ?? '';
+    _urlCTRL.text = e.url ?? '';
+    _noteCTRL.text = e.note ?? '';
+    if (e.startsAt != null) {
+      _startsDateCTRL.text = DateFormat('yyyy-MM-dd').format(e.startsAt!);
+      _startsTimeCTRL.text = DateFormat('hh:mm a').format(e.startsAt!);
+    }
+    if (e.endsAt != null) {
+      _endsDateCTRL.text = DateFormat('yyyy-MM-dd').format(e.endsAt!);
+      _endsTimeCTRL.text = DateFormat('hh:mm a').format(e.endsAt!);
+    }
+    _selectedRepeat = _repeat.contains(e.repeatFunction) ? e.repeatFunction : 'Never';
+    final owner = e.ownerUserId;
+    _selectedMemberId = owner == currentUserId() ? '' : owner;
   }
 
   /// Same people as the calendar filter: Self + every family member.
@@ -101,6 +134,21 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_isEdit) ...[
+                Center(
+                  child: Text(
+                    _viewing ? 'Event' : 'Edit Event',
+                    style: AppStyles.fontSize18(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+              ],
+              // View mode: same form, but nothing can be changed.
+              AbsorbPointer(
+                absorbing: _viewing,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
               // Type Section
               _label('Title', required: true),
               CustomTextField(
@@ -130,7 +178,9 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: _selectedMemberId,
+                    value: _memberOptions.any((o) => o.userId == _selectedMemberId)
+                        ? _selectedMemberId
+                        : (_memberOptions.isNotEmpty ? _memberOptions.first.userId : null),
                     dropdownColor: AppColors.fillColor,
                     menuWidth: 240.w,
                     borderRadius: BorderRadius.circular(8.r),
@@ -176,7 +226,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                     child: CustomTextField(
                       prifixicon: IconButton(
                           onPressed: () => _selectDate(context, _startsDateCTRL),
-                          icon: const Icon(Icons.calendar_today_rounded)),
+                          icon: Icon(Icons.calendar_today_rounded, color: AppColors.primaryColor, size: 20.w)),
                       controller: _startsDateCTRL,
                       hintText: 'Date',
                       readOnly: true,
@@ -191,7 +241,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                     child: CustomTextField(
                       prifixicon: IconButton(
                           onPressed: () => _selectTime(context, _startsTimeCTRL),
-                          icon: const Icon(Icons.watch_later_rounded)),
+                          icon: Icon(Icons.watch_later_rounded, color: AppColors.primaryColor, size: 20.w)),
                       controller: _startsTimeCTRL,
                       hintText: 'Time',
                       readOnly: true,
@@ -214,7 +264,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                     child: CustomTextField(
                       prifixicon: IconButton(
                           onPressed: () => _selectDate(context, _endsDateCTRL),
-                          icon: const Icon(Icons.calendar_today_rounded)),
+                          icon: Icon(Icons.calendar_today_rounded, color: AppColors.primaryColor, size: 20.w)),
                       controller: _endsDateCTRL,
                       hintText: 'Date',
                       readOnly: true,
@@ -229,7 +279,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                     child: CustomTextField(
                       prifixicon: IconButton(
                           onPressed: () => _selectTime(context, _endsTimeCTRL),
-                          icon: const Icon(Icons.watch_later_rounded)),
+                          icon: Icon(Icons.watch_later_rounded, color: AppColors.primaryColor, size: 20.w)),
                       controller: _endsTimeCTRL,
                       hintText: 'Time',
                       readOnly: true,
@@ -296,8 +346,13 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
                 maxLines: 2,
                 hintText: 'Type Note',
               ),
+                  ],
+                ),
+              ),
               SizedBox(height: 24.h),
-              // Row for buttons
+              if (_isEdit)
+                _editButtons()
+              else
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -330,6 +385,75 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
         ),
       ),
     );
+  }
+
+  /// Buttons for an existing event: View -> Close / Edit (+ Delete);
+  /// Edit -> Cancel / Update.
+  Widget _editButtons() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: CustomButton(
+                borderColor: AppColors.buttonColor,
+                onTap: () => Navigator.pop(context),
+                text: _viewing ? "Close" : "Cancel",
+                color: AppColors.colorEDF2F4,
+                textColor: Colors.black,
+              ),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: CustomButton(
+                loading: _isLoading,
+                onTap: () {
+                  if (_viewing) {
+                    setState(() => _viewing = false);
+                  } else if (!_isLoading) {
+                    _createEvent();
+                  }
+                },
+                text: _viewing ? "Edit" : "Update",
+                textColor: Colors.white,
+                color: AppColors.buttonColor,
+              ),
+            ),
+          ],
+        ),
+        if (_viewing) ...[
+          SizedBox(height: 12.h),
+          CustomButton(
+            onTap: _deleteEvent,
+            text: "Delete",
+            textColor: Colors.white,
+            color: AppColors.colorD9A951,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _deleteEvent() async {
+    final id = widget.event?.id;
+    if (id == null || id.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete event?'),
+        content: const Text('Are you sure you want to delete this event?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final deleted = await _eventController.deleteHomeEvent(id);
+    if (!deleted) return;
+    _eventController.fetchHomeEvents();
+    Fluttertoast.showToast(msg: "Event deleted");
+    if (mounted) Navigator.pop(context);
   }
 
   Future<void> _createEvent() async {
@@ -387,7 +511,9 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
         "note": _noteCTRL.text.trim(),
       };
 
-      final success = await _eventController.createHomeEvent(requestBody);
+      final success = _isEdit
+          ? await _eventController.updateHomeEvent(widget.event!.id ?? '', requestBody)
+          : await _eventController.createHomeEvent(requestBody);
 
       setState(() {
         _isLoading = false;
@@ -396,7 +522,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
       if (success) {
         _eventController.fetchHomeEvents();
         Fluttertoast.showToast(
-          msg: "Event created successfully",
+          msg: _isEdit ? "Event updated successfully" : "Event created successfully",
           toastLength: Toast.LENGTH_SHORT,
           gravity: ToastGravity.BOTTOM,
         );
@@ -434,8 +560,7 @@ class _HomePageAddBottomSheetWidgetState extends State<HomePageAddBottomSheetWid
       child: Text.rich(
         TextSpan(
           text: text,
-          style: GoogleFonts.poppins(
-              fontSize: 16.sp, fontWeight: FontWeight.w500, color: Colors.black),
+          style: AppStyles.formLabel(),
           children: [
             if (required)
               const TextSpan(text: ' *', style: TextStyle(color: Colors.red)),

@@ -262,6 +262,47 @@ class EventController extends GetxController {
     }
   }
 
+  /// Update a calendar (home) event. Only its creator may do this.
+  Future<bool> updateHomeEvent(String id, Map<String, dynamic> body) async {
+    try {
+      final response = await apiService.patch(
+        ApiConstants.homeEventById.replaceAll(':id', id),
+        body: body,
+      );
+      if (response != null && response['success'] == true) return true;
+      Fluttertoast.showToast(
+        msg: response?['message']?.toString() ?? 'Could not update the event',
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return false;
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Could not update the event: $e');
+      return false;
+    }
+  }
+
+  /// Delete a calendar (home) event. Only its creator may do this.
+  Future<bool> deleteHomeEvent(String id) async {
+    try {
+      final response = await apiService
+          .delete(ApiConstants.homeEventById.replaceAll(':id', id));
+      if (response != null && response['success'] == true) {
+        homeEvents.removeWhere((e) => e.id == id);
+        return true;
+      }
+      Fluttertoast.showToast(
+        msg: response?['message']?.toString() ?? 'Could not delete the event',
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return false;
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Could not delete the event: $e');
+      return false;
+    }
+  }
+
   Future<bool> createEvent(Map<String, dynamic> requestBody) async {
     try {
       isLoadingDetails.value = true;

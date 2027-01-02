@@ -12,6 +12,7 @@ import 'package:event_sharing/services/api_service.dart';
 import 'package:event_sharing/utils/api_constants.dart';
 import 'package:event_sharing/views/base/event_cover_image.dart';
 import 'package:event_sharing/views/screen/Home/InnerWidget/eventCard_widget.dart';
+import 'package:event_sharing/views/screen/Home/addBottomSheet/addBottomSheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -400,9 +401,11 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
         }
       }
     }
+    // One person shown: a single dot, however many events they have that
+    // day (client comment 12-31).
     final dotCount = _isAll
         ? (allColors.length > 3 ? 3 : allColors.length)
-        : (eventCount > 3 ? 3 : eventCount);
+        : (eventCount > 0 ? 1 : 0);
 
     Color? fill;
     Color textColor = Colors.black;
@@ -484,11 +487,17 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
               controller: _pageController,
               itemCount: events.length,
               onPageChanged: (i) => setState(() => _pagerIndex = i),
-              itemBuilder: (context, i) => _dayEventCard(events[i]),
+              // With more than one event, leave room at the sides so the
+              // arrows do not cover the card's text or its "more" button.
+              itemBuilder: (context, i) => Padding(
+                padding: EdgeInsets.symmetric(
+                    horizontal: events.length > 1 ? 26.w : 0),
+                child: _dayEventCard(events[i]),
+              ),
             ),
             if (events.length > 1 && index > 0)
               Positioned(
-                left: 4.w,
+                left: 0,
                 child: _pagerArrow(
                   icon: Icons.chevron_left_rounded,
                   onTap: () => _goToPage(index - 1),
@@ -496,7 +505,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
               ),
             if (events.length > 1 && index < events.length - 1)
               Positioned(
-                right: 4.w,
+                right: 0,
                 child: _pagerArrow(
                   icon: Icons.chevron_right_rounded,
                   onTap: () => _goToPage(index + 1),
@@ -531,8 +540,8 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(4.w),
-          child: Icon(icon, color: Colors.white.withValues(alpha: 0.9), size: 26.sp),
+          padding: EdgeInsets.all(2.w),
+          child: Icon(icon, color: Colors.white.withValues(alpha: 0.9), size: 22.sp),
         ),
       ),
     );
@@ -550,7 +559,21 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       );
     }
     final home = event as HomeEventModel;
-    return EventCardWidget(
+    // Calendar events open in the same form they were created with (12-31).
+    return GestureDetector(
+      onTap: () => HomePageAddBottomSheetWidget.addBottomSheet(context,
+          event: home, viewOnly: true),
+      child: EventCardWidget(
+      menu: PopupMenuButton<String>(
+        padding: EdgeInsets.zero,
+        icon: const Icon(Icons.more_horiz, color: Colors.black54, size: 22),
+        onSelected: (v) => HomePageAddBottomSheetWidget.addBottomSheet(context,
+            event: home, viewOnly: v == 'view'),
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'view', child: Text('View')),
+          PopupMenuItem(value: 'edit', child: Text('Edit')),
+        ],
+      ),
       title: home.title,
       location: home.location,
       start: home.startsAt,
@@ -558,6 +581,7 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       note: home.note,
       borderColor: _colorForEvent(home),
       width: double.infinity,
+    ),
     );
   }
 
@@ -594,7 +618,19 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
       for (final event in _eventController.calendarEvents) {
         final date = event.schedule?.registrationDate;
         if (date != null) {
-          _feedEventsMap.putIfAbsent(_dayKey(date), () => []).add(event);
+          // Same as the card: registration opens -> deadline, a dot on
+          // every day of that range.
+          final startKey = _dayKey(date);
+          final deadline = event.schedule?.deadline;
+          var endKey = deadline == null ? startKey : _dayKey(deadline);
+          if (endKey.isBefore(startKey)) endKey = startKey;
+          var day = startKey;
+          var guard = 0;
+          while (!day.isAfter(endKey) && guard < 400) {
+            _feedEventsMap.putIfAbsent(day, () => []).add(event);
+            day = day.add(const Duration(days: 1));
+            guard++;
+          }
         }
       }
 
@@ -691,6 +727,11 @@ class _CalendarWithDropdownState extends State<CalendarWithDropdown> {
             ],
           ),
           TableCalendar(
+            // The first year arrives later from the API. TableCalendar keeps
+            // its page number when firstDay changes, which then shows the
+            // same month one year earlier (e.g. Jan 2026 under "January
+            // 2027"). A new key rebuilds it on the focused month.
+            key: ValueKey('cal-$_firstYear'),
             firstDay: DateTime.utc(_firstYear, 1, 1),
             lastDay: DateTime.utc(_lastYear, 12, 31),
             focusedDay: _focusedDay,

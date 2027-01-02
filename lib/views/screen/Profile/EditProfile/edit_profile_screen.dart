@@ -311,7 +311,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
         title: CustomText(
           text: 'Edit account',
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w500,
           fontsize: 18.sp,
         ),
         centerTitle: true,
@@ -547,8 +547,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('Start Year',
-                                        style: AppStyles.fontSize16(
-                                            fontWeight: FontWeight.w600)),
+                                        style: AppStyles.formLabel()),
                                     SizedBox(height: 6.h),
                                     Obx(() {
                                       final years =
@@ -578,8 +577,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('Program',
-                                        style: AppStyles.fontSize16(
-                                            fontWeight: FontWeight.w600)),
+                                        style: AppStyles.formLabel()),
                                     SizedBox(height: 6.h),
                                     Obx(() {
                                       final programs =
@@ -639,8 +637,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           SizedBox(height: 8.h),
                           Text('Added Skill',
-                              style: AppStyles.fontSize16(
-                                  fontWeight: FontWeight.w600)),
+                              style: AppStyles.formLabel()),
                           SizedBox(height: 8.h),
                           Container(
                             decoration: BoxDecoration(
@@ -757,7 +754,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Padding(
       padding: EdgeInsets.only(top: 12.h, bottom: 6.h),
       child: Text(text,
-          style: AppStyles.fontSize16(fontWeight: FontWeight.w600)),
+          style: AppStyles.formLabel()),
     );
   }
 

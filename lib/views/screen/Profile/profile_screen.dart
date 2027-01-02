@@ -4,6 +4,7 @@ import 'package:event_sharing/utils/style.dart';
 import 'package:event_sharing/views/base/profile_ListTile.dart';
 import 'package:event_sharing/views/base/pull_to_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:event_sharing/views/base/custom_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
@@ -212,41 +213,24 @@ class ProfileScreen extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
+                    child: CustomButton(
+                      onTap: () {
                         Get.back();
                       },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor:  AppColors.colorEDF2F4,
-                        side: BorderSide(
-                          width: 1,
-                          color: AppColors.greyColor),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      child:Text('Cancel',
-                        style: AppStyles.fontSize16(color: AppColors.primaryColor),
-                      ),
+                      text: 'Cancel',
+                      color: AppColors.colorEDF2F4,
+                      borderColor: AppColors.buttonColor,
+                      textColor: Colors.black,
                     ),
                   ),
                   SizedBox(width: 16.w),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
+                    child: CustomButton(
+                      onTap: () {
                        Get.offAllNamed(AppRoutes.signInScreen);
                       },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 58),
-                        backgroundColor: AppColors.primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                      ),
-                      child: Text('Yes',
-                        style:  AppStyles.fontSize16(color: AppColors.backgroundColor),
-                      ),
+                      text: 'Yes',
+                      textColor: Colors.white,
                     ),
                   ),
                 ],
